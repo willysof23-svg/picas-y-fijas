@@ -2246,6 +2246,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='tv'){A.tv=e.target.checked;render()}});
 
 /** Arranque: aplica la configuración guardada en este dispositivo (evita parpadeo) y pinta. */
+if(STANDALONE)window.addEventListener('hashchange',()=>{if(!A.role)location.reload()});   // pegar un enlace de sala en una pestaña ya abierta
 (function boot(){
   if(STANDALONE){   // página libre: conexión directa, administrador local, imágenes locales
     room={join:(n,o)=>p2pJoin(n,!!(o&&o.host))};assetsApi=localAssets;isAdmin=ls.get('pf_admin')==='1';
