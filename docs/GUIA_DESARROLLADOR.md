@@ -208,6 +208,9 @@ Es el cambio **más profundo**: toca `hostInit`, `startGame`, `doGuess`, `pub`/`
 Todo el 3D vive en un bloque de CSS «===== 3D =====» bajo `body.d3` (la clase la pone `applyTheme()` según `theme.depth3d`); al apagarlo vuelve el diseño plano original.
 Las tarjetas inclinables (`.big`, `.win`) usan las variables `--rx/--ry` que fija `tilt3d()`. **No pongas animaciones infinitas de `transform` en elementos pulsables**: los hacen «inestables» para las pruebas automáticas y para el dedo. Prueba: `tests/prueba_3d.js`.
 
+### 5.7e Dados 3D
+`secretBoxes(rev)` genera por cada cifra un `<i>` (cara frontal; **su texto sigue siendo «?» o la cifra**, así no cambian las pruebas ni la lectura) y, si `body.dice`, cinco `<s>` con las demás caras (el texto sale de `content:attr(data-d)`). El CSS «Dados 3D» las coloca con `rotateX/Y` y `--d` (grosor); `transform-origin` con z negativo hace girar el cubo por su centro. Animaciones: `dierock` (balanceo) y `dieroll` (rodar al revelar).
+
 ### 5.8 Cambiar el servidor de conexión (si el público gratuito falla)
 Sin tocar código: pestaña **En línea → Servidor de conexión / puerto / ruta / seguro** (un servidor PeerJS propio, por ejemplo `npx peerjs --port 9000`).
 Con TURN para redes difíciles: pasar `config:{iceServers:[…]}` en `opt` dentro de `p2pJoin`.

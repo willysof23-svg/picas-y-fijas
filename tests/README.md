@@ -48,7 +48,7 @@ Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/pica
 | `prueba_exportar_imagenes.js` | Exportar con imágenes en un dispositivo e importar en otro vacío: título e imagen se ven igual; imágenes inválidas y texto basura se rechazan |
 | `prueba_intro.js` | Intro: no estorba a navegadores automáticos, `?intro=1`, toque inicial, saltar, fin automático, frecuencia, invitación, sin sonido, pestaña y vista previa del administrador |
 | `prueba_compartir_juego.js` | Botón «Compartir este juego»: abre WhatsApp con el enlace del juego sin código de sala; se apaga en Funciones |
-| `prueba_3d.js` | Efecto 3D: activo por defecto, inclinación con el puntero, se endereza, se apaga con `depth3d`/`tilt`, límite de inclinación y juego normal |
+| `prueba_3d.js` | Efecto 3D y dados: activo por defecto, inclinación con el puntero, se apaga con `depth3d`/`tilt`/`dice3d`, dado de 6 caras con texto intacto, juego normal |
 
 ## Qué NO cubren (revisar a mano)
 * Celulares reales ni redes móviles distintas (hace falta una prueba manual con 2 personas).

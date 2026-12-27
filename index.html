@@ -246,6 +246,26 @@ body.d3 h1{--ex:0 1px 0 #7a5a00,0 2px 0 #6b4f00,0 3px 0 #5c4400,0 4px 0 #4d3a00,
 @keyframes flip3d{0%{transform:perspective(420px) rotateY(-180deg) scale(.6);opacity:0}60%{transform:perspective(420px) rotateY(18deg) scale(1.06);opacity:1}100%{transform:none;opacity:1}}
 @keyframes spin3d{0%{transform:perspective(520px) rotateY(0)}50%{transform:perspective(520px) translateY(-14px) rotateY(180deg)}100%{transform:perspective(520px) rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){body.d3 .win .a{animation:none}body.d3 .big,body.d3 .big:hover,body.d3 .big:active,body.d3 .win{transform:none}}
+/* ===== Dados 3D (body.dice) ===== Cada cifra del secreto es un cubo: el <i> es la cara frontal y las <s> son las otras cinco.
+   --d es el grosor; transform-origin con z negativo hace que gire alrededor del centro del cubo. */
+body.dice .secret{perspective:700px;padding:12px 0 10px}
+body.dice .secret i{--d:46px;position:relative;transform-style:preserve-3d;transform-origin:50% 50% calc(var(--d) / -2);animation:dierock 3.4s ease-in-out infinite alternate;background:linear-gradient(145deg,color-mix(in srgb,var(--bg) 70%,#fff),var(--bg));box-shadow:inset 0 0 12px #0008}
+body.tv.dice .secret i{--d:78px}
+body.dice .secret i:nth-child(2n){animation-delay:-1.1s}body.dice .secret i:nth-child(3n){animation-delay:-2.2s}body.dice .secret i:nth-child(5n){animation-delay:-.6s}
+body.dice .secret i s{position:absolute;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--bg) 60%,#fff),color-mix(in srgb,var(--bg) 88%,#000));border:2px solid #ffffff33;font:inherit;text-decoration:none;backface-visibility:visible}
+body.dice .secret i s::after{content:attr(data-d)}
+body.dice .secret i s.l,body.dice .secret i s.r{top:-2px;width:var(--d);height:calc(100% + 4px)}
+body.dice .secret i s.l{left:-2px;transform-origin:0 50%;transform:rotateY(90deg)}
+body.dice .secret i s.r{right:-2px;transform-origin:100% 50%;transform:rotateY(-90deg)}
+body.dice .secret i s.t,body.dice .secret i s.b{left:-2px;width:calc(100% + 4px);height:var(--d)}
+body.dice .secret i s.t{top:-2px;transform-origin:50% 0;transform:rotateX(-90deg)}
+body.dice .secret i s.b{bottom:-2px;transform-origin:50% 100%;transform:rotateX(90deg)}
+body.dice .secret i s.k{inset:-2px;transform:translateZ(calc(var(--d) * -1)) rotateY(180deg)}
+body.dice .secret.rev i{border-style:solid;border-color:var(--ac);animation-name:dieroll;animation-duration:1.2s;animation-iteration-count:1;animation-timing-function:cubic-bezier(.2,.8,.3,1);animation-direction:normal}
+body.dice .secret.rev i s{border-color:var(--ac);color:var(--ac)}
+@keyframes dierock{from{transform:rotateX(10deg) rotateY(-24deg)}to{transform:rotateX(-8deg) rotateY(24deg)}}
+@keyframes dieroll{0%{transform:translateY(-60px) rotateX(-540deg) rotateY(-360deg) scale(.7);opacity:0}25%{opacity:1}75%{transform:translateY(4px) rotateX(20deg) rotateY(10deg) scale(1.08)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){body.dice .secret i{animation:none}}
 </style>
 </head>
 <body>
@@ -268,7 +288,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 24 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 25 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -475,6 +495,7 @@ const DEFAULTS={
     legend:true,                          // leyenda F/P sobre la lista de intentos
     howToPlay:true,                       // «¿Cómo se juega?» en el inicio
     situationalPhrases:true,              // frases según la situación
+    dice3d:true,                          // el número secreto se muestra como dados 3D (necesita theme.depth3d)
     shareGame:true,                       // botón «Compartir este juego» en el inicio (página libre)
     historySplit:true                     // historial separado: cada quien ve primero SOLO sus intentos; los de los demás, aparte y opcional
   },
@@ -1310,7 +1331,7 @@ const LABELS={
   'theme.animatedBackground':'Fondo animado','theme.radius':'Redondeo de tarjetas (px)','theme.maxWidth':'Ancho máximo celular (px)','theme.maxWidthTv':'Ancho máximo TV (px)','theme.bgGlow':'Resplandor del fondo','theme.good':'Color de las fijas','theme.warn':'Color de las picas','theme.accent2':'Acento (degradado)',
   'online.enabled':'Permitir modo en línea','online.tvOption':'Mostrar opción pantalla TV','online.codeLength':'Largo del código (3-8)','online.codeAlphabet':'Caracteres del código','online.heartbeatMs':'Reenvío de estado (ms)','online.joinRetryMs':'Reintento de unión (ms)','online.joinTimeoutMs':'Espera máxima de sala (ms)','online.joinCard':'Tarjeta «Unirme con código»',
   'players.photoUpload':'Permitir que cada jugador suba su foto','players.photoSize':'Tamaño de la foto (px)','players.avatars':'Avatares disponibles (uno por línea)','players.nameMaxLength':'Largo máximo del nombre',
-  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación','features.shareGame':'Botón «Compartir este juego» en el inicio','features.historySplit':'Historial separado (mis intentos / los demás)',
+  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación','features.dice3d':'Dados 3D para el número secreto','features.shareGame':'Botón «Compartir este juego» en el inicio','features.historySplit':'Historial separado (mis intentos / los demás)',
   'timing.stageLoadStart':'Espera inicial de la escena (ms)','timing.stageDigitStep':'Pausa entre dígitos (ms)','timing.countdownStep':'Cada número de la cuenta regresiva (ms)','timing.reactFloatMs':'Vida de reacción flotante (ms)','timing.toastMs':'Duración de avisos (ms)','timing.orderToastMs':'Duración del aviso de orden sorteado (ms)',
   'sounds.enabled':'Sonidos activos','sounds.volume':'Volumen general (0-2)','haptics.enabled':'Vibración activa',
   'modes':'Modos de juego','reactions':'Reacciones','situations':'Situaciones (de arriba hacia abajo)','situations.N.when':'Condiciones','notices':'Avisos',
@@ -1484,6 +1505,7 @@ function applyTheme(){
   for(const k in map)s.setProperty(k,map[k]);
   document.body.classList.toggle('static',!t.animatedBackground);
   document.body.classList.toggle('d3',!!t.depth3d);
+  document.body.classList.toggle('dice',!!(t.depth3d&&CFG.features.dice3d));
   document.title=CFG.brand.pageTitle}
 
 /* ----- Estado de la aplicación (A) y variables globales ----- */
@@ -2184,7 +2206,9 @@ function board(){
       (view==='mine'?(rowsOf(ow)||`<p class="note" style="text-align:center">${esc(tx('histNone'))}</p>`):S.pl.map((_,i)=>i===ow?'':group(i)).join(''))}
   return `${legend}<div class="hist">${body}</div>`}
 /** Casillas del número (oculto «?» o revelado). */
-function secretBoxes(rev){return `<div class="secret ${rev?'rev':''}">${Array.from({length:S.n},(_,i)=>`<i>${rev?esc(rev[i]):'?'}</i>`).join('')}</div>`}
+function secretBoxes(rev){
+  const dice=CFG.theme.depth3d&&CFG.features.dice3d,face=d=>dice?['l','r','t','b','k'].map(c=>`<s class="${c}" data-d="${d}"></s>`).join(''):'';
+  return `<div class="secret ${rev?'rev':''}">${Array.from({length:S.n},(_,i)=>{const d=rev?esc(rev[i]):'?';return `<i>${d}${face(d)}</i>`}).join('')}</div>`}
 /** Barra de reacciones. */
 function reactBar(){return featOn('reactions')?`<div class="react">${CFG.reactions.map(r=>`<button data-act="react" data-v="${esc(r.emoji)}">${esc(r.emoji)}</button>`).join('')}</div>`:''}
 /** Notas personales 0-9 (❌/✅). */

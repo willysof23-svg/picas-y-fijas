@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 24 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 25 del juego** (27 dic 2026).
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -314,3 +314,9 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 * **Cómo está hecho:** solo CSS 3D (`perspective`, `rotateX/Y`, sombras sólidas) y un pequeño oyente `tilt3d()`. No usa librerías ni archivos, así que no pesa.
 * **Parámetros:** `theme.depth3d` (activar/apagar) y `theme.tilt` (grados, 0–20) en la pestaña «🎨 Tema».
 * **Se respeta** la opción «reducir movimiento» del dispositivo (sin giros ni inclinación).
+
+## Anexo: Dados 3D del número secreto (v25)
+
+* **Qué hace:** cada cifra del número secreto es un **cubo de seis caras**. Mientras se juega se balancea suavemente mostrando sus costados con «?»; al terminar la partida **rueda y cae** mostrando la cifra.
+* **Cómo está hecho:** CSS 3D (`transform-style: preserve-3d`). La función `secretBoxes()` genera `<i>` (cara frontal, con el texto) y cinco `<s>` (costados y fondo). No usa librerías.
+* **Parámetros:** `features.dice3d` (Funciones) y `theme.depth3d` (Tema). Con cualquiera apagado vuelve la casilla plana.
