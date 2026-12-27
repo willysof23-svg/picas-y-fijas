@@ -289,7 +289,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 27 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 28 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -1273,6 +1273,7 @@ const DEFAULTS={
     botGuessTitle:'🤖 La máquina propone este número', botAsk:'Compáralo con tu papel: ¿cuántas fijas y picas tiene?',
     botFLabel:'Fijas (F): dígito y lugar correctos', botPLabel:'Picas (P): dígito correcto, lugar distinto', botSend:'Enviar respuesta', botAllF:'🎯 ¡Lo adivinó! (todas fijas)',
     botBad:'⚠️ Esa respuesta no cuadra con las anteriores: ningún número cumple todo. Revisa tu papel y cuenta de nuevo.', botLast:'¡Última oportunidad de la máquina!',
+    botLastBig:'🎯 ¡Adivinaste el número de la máquina! Para que sea justo, la máquina tiene una última oportunidad. Si no lo adivina, ganas tú; si lo adivina, es empate.',
     histBot:'🤖 La máquina', revealBot:'El número de la máquina era',
     btnSolo:'¡Empezar!', btnCreate:'Crear sala', btnContinue:'Continuar',
     profName:'Tu nombre', profNamePh:'¿Cómo te llamas?', profAvatar:'Elige tu avatar', profPhoto:'📷 O sube tu propia foto:', toastPhotoFail:'No se pudo subir la foto 😕',
@@ -2462,7 +2463,7 @@ function vPlay(){
 <div class="turn ${mineOnline?'mine':''}"><span class="a">${av(cur.a)}</span> ${esc(mineOnline?tx('yourTurn'):tx('turnOf',{name:cur.n}))}</div>
 ${S.ts>0?`<div class="tmr ${timeLeft()<=5?'low':''}" id="tm">${esc(tx('timer',{s:timeLeft()}))}</div>`:''}${chips()}</div>`;
   const gi=A.where==='local'?S.t:S.pl.findIndex(p=>p.id===me.id),leftHints=S.hl-(S.hu[gi]||0);
-  if(S.m==='bot'&&S.t===1&&S.st==='play')left+=vBotAsk();
+  if(S.m==='bot'&&S.t===1&&S.st==='play'){if(S.la)left+=`<div class="card win"><p style="margin:0;font-size:17px">${esc(tx('botLastBig'))}</p></div>`;left+=vBotAsk()}
   if(can){A.padMode='guess';left+=`<div class="card">${padHtml(false)}${featOn('hints')&&leftHints>0?`<button class="ghost hintb" data-act="hint">${esc(tx('hintBtn',{left:leftHints}))}</button>`:''}</div>`}
   if(featOn('hints'))left+=vHints();
   if(featOn('notes')&&!(A.role==='host'&&A.tv))left+=`<div class="card" style="padding:10px 14px">${vNotes()}</div>`;
