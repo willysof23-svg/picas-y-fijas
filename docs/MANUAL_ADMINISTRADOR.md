@@ -207,6 +207,10 @@ Detalles:
 1. **💾 Exportar/Importar.**
 2. En **«Exportar todo»** aparece un texto. **Cópialo** (selecciona todo, Ctrl + C) y guárdalo en un archivo de texto (por ejemplo, `picas-config.txt`) o envíatelo por correo.
 
+> **Las imágenes viajan incluidas.** Si subiste imágenes (avatares, expresiones), el texto exportado las lleva dentro
+> (por eso puede ser largo). Al importarlo en otro dispositivo, el aviso dice «Configuración cargada con N imágenes»
+> y se ven igual. Cópialo completo, sin recortar.
+
 ### 5.2 Restaurar o llevarla a otro dispositivo
 1. En el otro dispositivo, activa el administrador (5 toques) → **💾 Exportar/Importar.**
 2. En **«Importar todo»**, pega el texto, **o** usa **📁 Archivo .json** para cargar el archivo.

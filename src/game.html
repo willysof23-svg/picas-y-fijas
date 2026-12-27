@@ -225,7 +225,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 20 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 21 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Apariencia. Los colores son hexadecimales (#rrggbb). */
   theme:{
@@ -2101,7 +2101,7 @@ function vAdmin(){
   const ad=A.adm,tab=ad.tab;
   let body='';
   if(tab==='export'){
-    body=`<h4>Exportar todo</h4><p class="note">Copia este texto para guardar una copia de seguridad o pasarla a otra instalación. Solo contiene lo que cambiaste.</p><textarea id="expbox" readonly style="min-height:160px">${esc(JSON.stringify(diffCfg(DEFAULTS,ad.W),null,1))}</textarea>
+    body=`<h4>Exportar todo</h4><p class="note">Copia este texto para guardar una copia de seguridad o pasarla a otra instalación. Solo contiene lo que cambiaste, más las imágenes que usas (por eso puede ser largo).</p><textarea id="expbox" readonly style="min-height:160px">${esc(JSON.stringify(expPayload(ad.W),null,1))}</textarea>
 <h4>Importar todo</h4><p class="note">Pega una configuración exportada (o carga el archivo) y pulsa «Cargar». Luego revisa y guarda.</p><textarea id="impbox" style="min-height:120px"></textarea>
 <label class="note">📁 Archivo .json: <input type="file" accept=".json,.txt,application/json" data-filefull="1"></label><button data-act="admimport" style="margin-top:8px">Cargar</button>`}
   else{
@@ -2130,6 +2130,21 @@ function admParseLines(text,p){
   const emojiList=/(badges|avatars)$/.test(p);
   return(emojiList&&!/\n/.test(text)?text.split(/[\s,;]+/):text.split(/\r?\n/)).map(x=>x.trim()).filter(Boolean)}
 /** Normaliza la copia de trabajo tras importar (completa campos, ids únicos, rangos). */
+/** Texto de «Exportar todo»: solo lo que cambió + (clave `_imagenes`) las imágenes que esa configuración usa,
+ *  para que al importarla en otro dispositivo se vean igual. `buildCfg` ignora `_imagenes`, así que no daña nada. */
+function expPayload(W){
+  const ov=diffCfg(DEFAULTS,W),imgs={};
+  (JSON.stringify(ov).match(/img:[0-9a-f]{32}/g)||[]).forEach(t=>{const id=t.slice(4);if(LIB[id])imgs[id]=LIB[id]});
+  if(Object.keys(imgs).length)ov._imagenes=imgs;
+  return ov}
+/** Importar todo: separa `_imagenes` del resto, guarda las válidas en la biblioteca de este dispositivo y devuelve
+ *  {ov, n} (configuración limpia y cuántas imágenes se cargaron). En la plataforma solo viven en memoria. */
+function impPayload(txt){
+  const ov=JSON.parse(txt);if(!isObj(ov))throw new Error('no es un objeto');
+  const imgs=isObj(ov._imagenes)?ov._imagenes:{};delete ov._imagenes;let n=0;
+  for(const k of Object.keys(imgs).slice(0,60))if(/^[0-9a-f]{32}$/.test(k)&&okData(imgs[k])){LIB[k]=imgs[k];n++}
+  if(n&&STANDALONE)ls.set('pf_lib',JSON.stringify(LIB));
+  return{ov,n}}
 const admNormalize=()=>{A.adm.W=buildCfg(diffCfg(DEFAULTS,A.adm.W))};
 /** Importa elementos nuevos a una LISTA de objetos del panel (JSON o líneas de texto). */
 function admImportCol(p,text){
@@ -2298,7 +2313,7 @@ function act(a,d){
     case 'admsave':admSave();break;
     case 'admtest':applyOverrides(diffCfg(DEFAULTS,A.adm.W),false);admMsg('👁️ Aplicado solo en este dispositivo. Pulsa «Guardar» para todos.');break;
     case 'admreset':A.adm.W=clone(DEFAULTS);A.adm.open=new Set();render();admMsg('Valores de fábrica cargados. Pulsa «Guardar» para aplicarlos a todos.');break;
-    case 'admimport':{try{const ov=JSON.parse($('#impbox').value);A.adm.W=buildCfg(ov);A.adm.open=new Set();render();admMsg('Configuración cargada. Revísala y pulsa «Guardar».')}catch(e){admMsg('El texto no es una configuración válida.',true)}break}
+    case 'admimport':{try{const r=impPayload($('#impbox').value);A.adm.W=buildCfg(r.ov);A.adm.open=new Set();render();admMsg('Configuración cargada'+(r.n?' con '+r.n+' imagen'+(r.n>1?'es':''):'')+'. Revísala y pulsa «Guardar».')}catch(e){admMsg('El texto no es una configuración válida.',true)}break}
   }}
 let tapN=0,tapT=0;
 document.addEventListener('click',e=>{

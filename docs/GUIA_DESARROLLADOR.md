@@ -192,6 +192,11 @@ Es el cambio **más profundo**: toca `hostInit`, `startGame`, `doGuess`, `pub`/`
 2. Registra el oyente en `hook()` y **valida** `m.data` (tipo, largo, rango).
 3. Si lo manda un invitado, procésalo solo cuando `A.role==='host'`.
 
+### 5.7b Exportar/Importar con imágenes
+`expPayload(W)` agrega a la exportación la clave `_imagenes` (`{id: data:}`) con las imágenes de `LIB` que la configuración usa;
+`impPayload(txt)` la separa al importar, valida cada una (`id` de 32 hex + `okData`, máx. 60) y las guarda en `pf_lib`.
+`buildCfg` ignora `_imagenes` (no existe en `DEFAULTS`). En la plataforma las imágenes viven como assets, por eso allí solo quedan en memoria.
+
 ### 5.8 Cambiar el servidor de conexión (si el público gratuito falla)
 Sin tocar código: pestaña **En línea → Servidor de conexión / puerto / ruta / seguro** (un servidor PeerJS propio, por ejemplo `npx peerjs --port 9000`).
 Con TURN para redes difíciles: pasar `config:{iceServers:[…]}` en `opt` dentro de `p2pJoin`.
