@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 21 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 22 del juego** (27 dic 2026).
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -295,3 +295,15 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 * **Automatizadas** (carpeta `tests/`): sala de 3 navegadores conectados por WebRTC real con un servidor PeerJS local (entrar por enlace,
   turnos, historial idéntico, reacciones, fotos, configuración del anfitrión, cierre de sala), y pruebas del administrador.
 * **Pendiente de verificar en el mundo real:** conexión entre celulares reales por redes móviles distintas contra el servidor público de PeerJS.
+
+
+---
+
+## Anexo: Intro «guerreros ancestrales» (v22)
+
+* **Qué es:** pantalla de entrada a pantalla completa (`#intro`) con luna, guerreros, antorchas, brasas, tambores y un golpe final con el título.
+* **Dónde está:** `src/game.html`, sección **6b. INTRO** (`introWanted`, `introPlay`), estilos `#intro…`, parámetros en `DEFAULTS.intro` (pestaña «🔥 Intro»).
+* **Cómo se integra:** `boot()` llama a `introPlay()` si `introWanted()`; el administrador tiene el botón «▶ Ver el intro ahora» (`introplay`).
+* **Sin archivos externos:** se dibuja con canvas 2D y suena con WebAudio (tambores, trompeta, estruendo sintetizados).
+* **Reglas de aparición:** `enabled`, `frequency` (sesión/siempre/dispositivo), `showOnInvite`; `?intro=1` lo fuerza; los navegadores automáticos (`navigator.webdriver`) no lo ven, para no estorbar a las pruebas.
+* **Sonido:** requiere un toque inicial (política de los navegadores); sin sonido arranca solo.

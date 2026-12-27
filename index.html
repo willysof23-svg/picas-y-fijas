@@ -116,6 +116,22 @@ body.tv .secret i{width:80px;height:100px;font-size:50px}
 .legend{color:var(--mu);font-size:13px;margin:4px 0}
 .top{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:14px;gap:8px}
 .top b{color:var(--ac)}
+#intro{position:fixed;inset:0;z-index:100;background:#04020a;touch-action:none;overflow:hidden;transition:opacity .1s linear}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro .i-l1{position:absolute;left:0;right:0;top:13%;padding:0 22px;text-align:center;font:italic 700 clamp(16px,4.8vw,28px)/1.3 Georgia,serif;letter-spacing:.06em;color:#ffd9a0;text-shadow:0 2px 12px #000,0 0 20px var(--fire);opacity:0;transition:opacity .9s}
+#intro .i-l1.on{opacity:1}
+#intro .i-ctr{position:absolute;left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
+#intro .i-title{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em;padding:0 10px;font:900 min(15vw,96px)/1.02 Impact,'Arial Black',system-ui,sans-serif;letter-spacing:.03em;color:#ffe9bd;text-shadow:0 0 14px var(--fire),0 0 40px var(--fire),0 5px 0 #3a0b00;opacity:0}
+#intro .i-title.on{opacity:1}
+#intro .i-title i{font-style:normal;display:inline-block;opacity:0}
+#intro .i-title.on i{animation:islam .75s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d)}
+@keyframes islam{0%{transform:translateY(-140px) scale(3.2) rotate(-6deg);opacity:0;filter:blur(14px)}55%{opacity:1;filter:blur(0)}100%{transform:none;opacity:1}}
+#intro .i-sub{font:italic 800 clamp(18px,5.4vw,34px)/1.2 Georgia,serif;color:#ffcf8a;letter-spacing:.08em;text-shadow:0 0 16px var(--fire),0 2px 3px #000,0 0 10px #000;opacity:0;transform:translateY(14px);transition:opacity .8s,transform .8s}
+#intro .i-sub.on{opacity:1;transform:none}
+#intro .i-skip{position:absolute;top:12px;right:12px;z-index:2;background:#0009;color:#fff;border:1px solid #fff4;border-radius:20px;padding:8px 14px;font-size:14px;width:auto}
+#intro .i-gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;cursor:pointer;background:radial-gradient(circle,#0000 20%,#000a)}
+#intro .i-gate p{margin:0;padding:0 28px;font:800 clamp(20px,6vw,34px)/1.3 Georgia,serif;color:#ffd9a0;text-shadow:0 0 22px var(--fire);animation:igate 1.4s ease-in-out infinite}
+@keyframes igate{50%{opacity:.45;transform:scale(1.04)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid #fff3;padding:10px 16px;border-radius:12px;z-index:30;max-width:90vw}
 details{background:var(--card);border-radius:14px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:600}
 .cols{display:block}
@@ -225,7 +241,23 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 21 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 22 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+  },
+  /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
+  intro:{
+    enabled:true,                         // mostrar el intro
+    frequency:'session',                  // 'session' = una vez por visita · 'always' = siempre · 'device' = solo la 1.ª vez en el dispositivo
+    showOnInvite:true,                    // también a quien entra con un enlace de invitación
+    sound:true,                           // tambores y trompeta (pide un toque inicial para poder sonar)
+    haptics:true,                         // vibración con cada tambor (celulares)
+    speed:1,                              // velocidad: 1 normal, 0.5 lento, 2 el doble de rápido
+    volume:1,                             // volumen propio del intro (0 a 2), se multiplica por el volumen general
+    warriors:7,                           // cantidad de guerreros (3 a 9)
+    colorSky:'#3a0a14', colorFire:'#ff6a1a', colorMoon:'#ffb15c',   // cielo, fuego y luna
+    tapText:'🔥 Toca para despertar a los guerreros',
+    line1:'Hace mil lunas, los guerreros ancestrales despiertan…',
+    line2:'Los tambores llaman… la batalla será bestial.',
+    title:'PICAS Y FIJAS', subtitle:'¡Que comience la batalla!', skipText:'Saltar ⏭'
   },
   /* Apariencia. Los colores son hexadecimales (#rrggbb). */
   theme:{
@@ -1235,8 +1267,12 @@ const TRI_KEYS=['repeatDigits','leadingZero','duelLastChance','f_hints','f_notes
 
 /* Etiquetas legibles para el panel (ruta → texto). «*.campo» vale para ese campo dentro de cualquier lista.
    Lo que no esté aquí se muestra con el nombre técnico de la clave. */
-const TAB_LABELS={brand:'🏷️ Marca',theme:'🎨 Tema',rules:'📏 Reglas',modes:'🎮 Modos',online:'🌐 En línea',players:'🧑 Jugadores',features:'🧩 Funciones',reactions:'😂 Reacciones',timing:'⏱️ Tiempos',confetti:'🎊 Confeti',haptics:'📳 Vibración',sounds:'🔊 Sonidos',events:'🎬 Eventos',situations:'💬 Situaciones y frases',notices:'📢 Avisos',texts:'📝 Textos',export:'💾 Exportar/Importar'};
+const TAB_LABELS={brand:'🏷️ Marca',intro:'🔥 Intro',theme:'🎨 Tema',rules:'📏 Reglas',modes:'🎮 Modos',online:'🌐 En línea',players:'🧑 Jugadores',features:'🧩 Funciones',reactions:'😂 Reacciones',timing:'⏱️ Tiempos',confetti:'🎊 Confeti',haptics:'📳 Vibración',sounds:'🔊 Sonidos',events:'🎬 Eventos',situations:'💬 Situaciones y frases',notices:'📢 Avisos',texts:'📝 Textos',export:'💾 Exportar/Importar'};
 const LABELS={
+  'intro.enabled':'Mostrar el intro al abrir el juego','intro.frequency':'Cada cuánto se muestra','intro.showOnInvite':'También a quien llega con un enlace de invitación',
+  'intro.sound':'Con sonido (tambores y trompeta; pide un toque inicial)','intro.haptics':'Vibrar con cada tambor','intro.speed':'Velocidad (0.5 lento · 1 normal · 2 rápido)',
+  'intro.volume':'Volumen del intro (0 a 2)','intro.warriors':'Cantidad de guerreros (3 a 9)','intro.colorSky':'Color del cielo','intro.colorFire':'Color del fuego','intro.colorMoon':'Color de la luna',
+  'intro.tapText':'Texto de «toca para empezar»','intro.line1':'Frase 1 (aparece al principio)','intro.line2':'Frase 2 (con los tambores)','intro.title':'Título del golpe final','intro.subtitle':'Frase final','intro.skipText':'Texto del botón saltar',
   'rules.minDigits':'Cifras mínimas (1-10)','rules.maxDigits':'Cifras máximas (1-10)','rules.defaultDigits':'Cifras iniciales',
   'rules.repeatDigits':'Permitir dígitos repetidos','rules.leadingZero':'El secreto puede empezar por 0','rules.duelLastChance':'Duelo: última oportunidad al segundo jugador',
   'rules.hintsPerPlayer':'Pistas por jugador (0 = ninguna)','rules.maxPlayers':'Máximo de jugadores','rules.turnOrder':'Orden de turnos (modo grupo)','*.turnOrder':'Orden de turnos (grupo)','rules.maxAttempts':'Intentos máximos por jugador (0 = ilimitados)','rules.turnSeconds':'Segundos por turno (0 = sin límite)',
@@ -1259,6 +1295,7 @@ const LABELS={
   '*.colors':'Colores (#rrggbb, uno por línea)','*.count':'Piezas','*.count2':'Piezas de la 2.ª ráfaga','*.delay2Ms':'Retraso 2.ª ráfaga (ms)','*.speed':'Fuerza de lanzamiento','*.gravity':'Gravedad','*.size':'Tamaño',
   '*.emoji':'Emoji','*.screen':'Dónde se muestra','*.body':'Mensaje (una línea por párrafo)'};
 const HELP={
+  intro:'Pantalla de entrada con guerreros ancestrales, tambores y fuego. Se dibuja y suena por código (sin archivos). Pulsa «▶ Ver el intro ahora» para verlo con lo que tienes en pantalla antes de guardar. Con «?intro=1» al final del enlace se fuerza a verse.',
   modes:'Cada modo usa un motor base (solo, duelo o grupo) y puede cambiar las reglas generales. ➕ crea uno nuevo, ⧉ duplica, ↑↓ ordena, 🗑 borra.',
   situations:'Se evalúan de arriba hacia abajo: gana la primera cuyas condiciones se cumplan y pase la probabilidad. Con «auto» heredan sonido/animación de la jugada de resultado base.',
   reactions:'Cada reacción puede tener sonido y confeti propios.',
@@ -1362,6 +1399,11 @@ function sane(c){
   o.heartbeatMs=clampInt(o.heartbeatMs,500,60000,3000);o.joinRetryMs=clampInt(o.joinRetryMs,500,60000,2000);o.joinTimeoutMs=clampInt(o.joinTimeoutMs,1000,120000,9000);
   for(const k of Object.keys(c.timing))c.timing[k]=clampInt(c.timing[k],0,60000,DEFAULTS.timing[k]);
   c.theme.radius=clampInt(c.theme.radius,0,40,18);c.theme.maxWidth=clampInt(c.theme.maxWidth,320,1400,560);c.theme.maxWidthTv=clampInt(c.theme.maxWidthTv,400,2400,1100);
+  const it=c.intro,num=(v,a,b,d)=>Number.isFinite(Number(v))?Math.min(b,Math.max(a,Number(v))):d;
+  it.speed=num(it.speed,.5,2,1);it.volume=num(it.volume,0,2,1);it.warriors=clampInt(it.warriors,3,9,7);
+  if(!['session','always','device'].includes(it.frequency))it.frequency='session';
+  ['colorSky','colorFire','colorMoon'].forEach(k=>{if(!/^#[0-9a-f]{6}$/i.test(String(it[k])))it[k]=DEFAULTS.intro[k]});
+  ['tapText','line1','line2','title','subtitle','skipText'].forEach(k=>{it[k]=String(it[k]).slice(0,120)});
   c.sounds.volume=Number.isFinite(Number(c.sounds.volume))?Math.min(2,Math.max(0,Number(c.sounds.volume))):1;
   /* --- listas editables --- */
   c.modes=normList(c.modes,'modes');
@@ -1804,6 +1846,172 @@ function sendReact(e){
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms||CFG.timing.toastMs)}
 
 /* ============================================================================
+   6b. INTRO — pantalla de entrada «guerreros ancestrales».
+   Todo se dibuja y suena por código (canvas 2D + WebAudio): no usa imágenes ni
+   archivos externos. Se configura en la pestaña «🔥 Intro» del administrador
+   (CFG.intro). Línea de tiempo en «segundos de escena» (se divide entre
+   CFG.intro.speed): 0-3 luna y tambor lento, 1-3 guerreros emergen, 3.2-5.5
+   tambores que aceleran, 5.55 GOLPE FINAL (flash, trompeta, título), 9.4 fin.
+   ============================================================================ */
+let introRun=null;   // si hay un intro en pantalla: {stop()}
+/** ¿Toca mostrar el intro al abrir el juego? (?intro=1 en el enlace lo fuerza; los navegadores automáticos no lo ven si no.) */
+function introWanted(){
+  if(/[?&]intro=1/.test(location.search))return true;
+  const I=CFG.intro;if(!I.enabled)return false;
+  if(navigator.webdriver)return false;
+  if(!I.showOnInvite&&A.screen==='join')return false;
+  try{if(I.frequency==='session'&&sessionStorage.getItem('pf_intro'))return false;
+    if(I.frequency==='device'&&ls.get('pf_intro'))return false}catch(e){}
+  return true}
+/** '#rrggbb' → 'rgba(r,g,b,a)'. */
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+/**
+ * Reproduce el intro. `opt` = ajustes a usar en lugar de CFG.intro (vista previa del administrador);
+ * `preview` = true no recuerda que ya se vio y no pide el toque inicial (el clic del botón ya cuenta).
+ */
+function introPlay(opt,preview){
+  if(introRun)return;
+  const I=Object.assign({},CFG.intro,opt||{}),sp=I.speed;
+  if(!preview){try{sessionStorage.setItem('pf_intro','1')}catch(e){}ls.set('pf_intro','1')}
+  const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const wantSound=I.sound&&!A.mute&&CFG.sounds.enabled&&CFG.features.sounds&&CFG.sounds.volume*I.volume>.01;
+  /* ---- elementos ---- */
+  const el=document.createElement('div');el.id='intro';
+  const words=String(I.title).split(' ').filter(Boolean);
+  el.innerHTML=`<canvas></canvas><div class="i-l1"></div><div class="i-ctr"><div class="i-title">${words.map((w,wi)=>`<span class="w">${[...w].map((c,ci)=>`<i style="--d:${(wi*5+ci)*45}ms">${esc(c)}</i>`).join('')}</span>`).join('')}</div><div class="i-sub">${esc(I.subtitle)}</div></div><button class="i-skip">${esc(I.skipText)}</button><div class="i-gate"><p>${esc(I.tapText)}</p></div>`;
+  el.style.setProperty('--fire',I.colorFire);
+  document.body.appendChild(el);
+  const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),l1=el.querySelector('.i-l1'),ttl=el.querySelector('.i-title'),sub=el.querySelector('.i-sub'),gate=el.querySelector('.i-gate');
+  const dpr=Math.min(2,window.devicePixelRatio||1);let W=0,H=0;
+  const fit=()=>{W=innerWidth;H=innerHeight;cv.width=W*dpr|0;cv.height=H*dpr|0;cv.style.width=W+'px';cv.style.height=H+'px'};fit();
+  addEventListener('resize',fit);
+  /* ---- línea de tiempo ---- */
+  const END=9.4,beats=[{t:.5,p:.55},{t:1.4,p:.55},{t:2.3,p:.6}];
+  for(let b=3.2,iv=.56;b<5.45;b+=iv,iv=Math.max(.2,iv*.9))beats.push({t:b,p:.95});
+  beats.push({t:5.55,p:1.7,boom:1});
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),seg=(T,a,b)=>ease((T-a)/(b-a));
+  const pulse=T=>{let v=0;for(const b of beats)if(b.t<=T)v=Math.max(v,b.p*Math.exp(-(T-b.t)*7));return v};
+  /* ---- audio (tambores, trompeta, estruendo) sintetizados con WebAudio ---- */
+  let nb=null,master=null,started=false,t0=0,raf=0,last=0,done=false;const timers=[];
+  const vol=v=>v*CFG.sounds.volume*I.volume;
+  const out=()=>master;
+  const noise=()=>{if(!nb){nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return nb};
+  const nz=(t,d,f0,f1,type,v)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise();s.loop=true;f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol(v),t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(out());s.start(t);s.stop(t+d+.05)};
+  const drum=(t,p)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.22);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol(.9*p),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.42);o.connect(g);g.connect(out());o.start(t);o.stop(t+.46);
+    nz(t,.1,900,500,'lowpass',.3*p)};
+  const boom=t=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(80,t);o.frequency.exponentialRampToValueAtTime(26,t+1.3);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol(1.3),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2);o.connect(g);g.connect(out());o.start(t);o.stop(t+2.1);
+    nz(t,.9,1200,150,'lowpass',.8)};
+  const horn=(t,d)=>[69,104].forEach((f,i)=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=i?7:-7;
+    fl.type='lowpass';fl.frequency.setValueAtTime(260,t);fl.frequency.linearRampToValueAtTime(1100,t+d*.55);fl.Q.value=4;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol(.32),t+d*.55);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(fl);fl.connect(g);g.connect(out());o.start(t);o.stop(t+d+.05)});
+  /* ---- partículas de brasas ---- */
+  const em=[];
+  const spark=(x,y,vx,vy,life,r)=>{if(em.length<300)em.push({x,y,vx,vy,l:life,m:life,r,s:Math.random()*6})};
+  /* ---- relieve del terreno (ruido fijo) ---- */
+  const rid=Array.from({length:40},()=>Math.random());
+  const n=I.warriors,fig=Array.from({length:n},(_,i)=>{const u=n>1?i/(n-1):.5;return{u,x:.13+.74*u,s:.8+.38*(1-Math.abs(2*u-1)),mir:i%2?1:-1,d:i*.17}});
+  /* ---- dibujo de un guerrero (coordenadas en «alturas»: y negativa = arriba) ---- */
+  const poly=(pts,rim)=>{cx.beginPath();pts.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.closePath();cx.fill();cx.stroke()};
+  const warrior=(f,gy,hh,rise,lift,rimA)=>{
+    cx.save();cx.translate(f.x*W,gy+(1-rise)*hh*1.35);cx.scale(f.mir*hh,hh);
+    cx.fillStyle='#000';cx.strokeStyle=rgba(I.colorFire,rimA);cx.lineWidth=.014;cx.lineJoin='round';cx.lineCap='round';
+    poly([[-.1,-.42],[.1,-.42],[.13,0],[.03,0],[0,-.3],[-.03,0],[-.13,0]]);                 // piernas
+    poly([[-.12,-.46],[.12,-.46],[.18,-.29],[-.18,-.29]]);                                   // falda
+    poly([[-.11,-.46],[.11,-.46],[.16,-.74],[-.16,-.74]]);                                   // torso
+    cx.beginPath();cx.arc(0,-.82,.07,0,7);cx.fill();cx.stroke();                              // cabeza
+    for(let k=0;k<9;k++){const a=-1.25+k*.31,dx=Math.sin(a),dy=-Math.cos(a),L=.17+(k%2)*.06,px=Math.cos(a)*.02,py=Math.sin(a)*.02;
+      poly([[dx*.05+px,-.86+dy*.05+py],[dx*L,-.86+dy*L],[dx*.05-px,-.86+dy*.05-py]])}      // penacho
+    const l=lift*.1;
+    cx.strokeStyle='#000';cx.lineWidth=.06;cx.beginPath();cx.moveTo(-.14,-.7);cx.lineTo(-.25,-.78-l);cx.stroke();   // brazo con lanza
+    cx.lineWidth=.02;cx.beginPath();cx.moveTo(-.25,-.38-l);cx.lineTo(-.25,-1.3-l);cx.stroke();                      // asta
+    cx.strokeStyle=rgba(I.colorFire,rimA);cx.lineWidth=.014;poly([[-.285,-1.3-l],[-.215,-1.3-l],[-.25,-1.42-l]]);     // punta
+    cx.strokeStyle='#000';cx.lineWidth=.06;cx.beginPath();cx.moveTo(.14,-.7);cx.lineTo(.2,-.55);cx.stroke();         // brazo del escudo
+    cx.strokeStyle=rgba(I.colorFire,rimA);cx.lineWidth=.014;cx.beginPath();cx.ellipse(.23,-.55,.1,.17,0,0,7);cx.fill();cx.stroke();  // escudo
+    cx.strokeStyle=rgba(I.colorFire,.5*rimA+.2);cx.lineWidth=.02;cx.beginPath();cx.moveTo(.23,-.68);cx.lineTo(.23,-.42);cx.stroke();
+    cx.restore()};
+  /* ---- un fotograma ---- */
+  const draw=(T,dt,now)=>{
+    const p=pulse(T),cl=T>=5.55?T-5.55:-1,gy=H*.76,hh=Math.min(H*.21,W/(n+1)*2.2),tx=[W*.06,W*.94];
+    let sx=0,sy=0;
+    if(!reduce){const a=(T>=3.2&&T<5.5?p*3:0)+(cl>=0?Math.max(0,1-cl*1.4)*16:0);sx=(Math.random()-.5)*a;sy=(Math.random()-.5)*a}
+    cx.setTransform(dpr,0,0,dpr,sx*dpr,sy*dpr);cx.globalCompositeOperation='source-over';
+    const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#04020a');sky.addColorStop(.55,I.colorSky);sky.addColorStop(1,rgba(I.colorFire,.5+.3*p));
+    cx.fillStyle=sky;cx.fillRect(-30,-30,W+60,H+60);
+    /* luna */
+    const ma=.25+.75*seg(T,.2,2.6),mr=Math.min(W,H)*.2*(1+.05*seg(T,0,9)),mx=W*.5,my=H*.3;
+    let g=cx.createRadialGradient(mx,my,mr*.8,mx,my,mr*2.8);g.addColorStop(0,rgba(I.colorMoon,.5*ma));g.addColorStop(1,rgba(I.colorMoon,0));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    g=cx.createRadialGradient(mx-mr*.2,my-mr*.2,mr*.1,mx,my,mr);g.addColorStop(0,rgba(I.colorMoon,ma));g.addColorStop(1,rgba(I.colorFire,ma*.9));
+    cx.fillStyle=g;cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();
+    cx.fillStyle='rgba(60,10,0,.13)';[[.3,-.2,.22],[-.35,.25,.18],[.1,.4,.12]].forEach(c=>{cx.beginPath();cx.arc(mx+c[0]*mr,my+c[1]*mr,c[2]*mr,0,7);cx.fill()});
+    /* guerreros (detrás de la cresta) */
+    const rimA=.25+.45*p+.3*seg(T,1.6,3.5);
+    fig.forEach(f=>warrior(f,gy,hh*f.s,seg(T,1.1+f.d,2.9+f.d),T>=5.55?1:.25+.75*p,rimA));
+    /* cresta del terreno */
+    cx.fillStyle='#050207';cx.beginPath();cx.moveTo(-10,H+10);
+    for(let i=0;i<=24;i++)cx.lineTo(i*W/24,gy+hh*.04+(rid[i]-.5)*H*.02);
+    cx.lineTo(W+10,H+10);cx.closePath();cx.fill();
+    cx.globalCompositeOperation='lighter';
+    g=cx.createLinearGradient(0,gy,0,H);g.addColorStop(0,rgba(I.colorFire,0));g.addColorStop(1,rgba(I.colorFire,.35+.25*p+.2*seg(T,1.6,3.5)));cx.fillStyle=g;cx.fillRect(0,gy,W,H-gy);
+    /* antorchas laterales */
+    const fa=seg(T,1.4,2.6);
+    tx.forEach((x,ti)=>{
+      g=cx.createRadialGradient(x,gy,0,x,gy-H*.04,H*.26);g.addColorStop(0,rgba(I.colorFire,(.5+.15*Math.sin(now/70+ti))*(.3+.7*fa)+.25*p));g.addColorStop(1,rgba(I.colorFire,0));cx.fillStyle=g;cx.fillRect(x-H*.3,gy-H*.3,H*.6,H*.5);
+      for(let k=0;k<5;k++){const fy=gy-k*H*.024,fr=H*.04*(1-k*.14)*(1+.2*Math.sin(now/90+k*1.7+ti*2))*(.4+.6*fa),fx=x+Math.sin(now/130+k+ti)*H*.008*k;
+        g=cx.createRadialGradient(fx,fy,0,fx,fy,fr);g.addColorStop(0,'rgba(255,240,170,.9)');g.addColorStop(.45,rgba(I.colorFire,.6));g.addColorStop(1,rgba(I.colorFire,0));cx.fillStyle=g;cx.beginPath();cx.arc(fx,fy,fr,0,7);cx.fill()}});
+    /* ondas de choque en el suelo */
+    beats.forEach(b=>{const a=T-b.t;if(b.p<.9||a<0||a>1.2)return;const k=a/1.2;cx.strokeStyle=rgba(I.colorFire,(1-k)*.55*Math.min(1,b.p));cx.lineWidth=3+4*(1-k);
+      for(let j=0;j<(b.boom?2:1);j++){const r=(k-j*.12)*W*(b.boom?1.3:.8);if(r<=0)continue;cx.beginPath();cx.ellipse(W/2,gy+hh*.08,r,r*.16,0,0,7);cx.stroke()}});
+    /* brasas */
+    const rate=!started?1:T<3.2?1.5:T<5.55?3+4*p:3;
+    for(let i=0,c=rate*dt*60;i<c;i++){if(Math.random()<.5){const x=tx[Math.random()<.5?0:1]+(Math.random()-.5)*28;spark(x,gy,(Math.random()-.5)*30,-(60+Math.random()*140),2+Math.random()*2,1+Math.random()*2.2)}
+      else spark(Math.random()*W,H+4,(Math.random()-.5)*20,-(40+Math.random()*100),2.5+Math.random()*2.5,.8+Math.random()*1.8)}
+    if(cl>=0&&!draw.burst){draw.burst=1;for(let i=0;i<170;i++){const a=Math.random()*6.283,v=150+Math.random()*520;spark(W/2,H*.38,Math.cos(a)*v,Math.sin(a)*v,1+Math.random()*1.2,1.2+Math.random()*2.6)}}
+    for(let i=em.length-1;i>=0;i--){const e=em[i];e.l-=dt;if(e.l<=0){em.splice(i,1);continue}
+      e.x+=(e.vx+Math.sin(e.l*3+e.s)*22)*dt;e.y+=e.vy*dt;e.vy*=1-.25*dt;
+      cx.fillStyle=`rgba(255,${150+(e.s*30|0)},${40+(e.s*10|0)},${Math.min(1,e.l/e.m*1.4)})`;cx.beginPath();cx.arc(e.x,e.y,e.r,0,7);cx.fill()}
+    cx.globalCompositeOperation='source-over';
+    /* viñeta y destello */
+    g=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');cx.fillStyle=g;cx.fillRect(-30,-30,W+60,H+60);
+    if(cl>=0&&cl<.4){cx.fillStyle=`rgba(255,236,200,${(1-cl/.4)*.9})`;cx.fillRect(-30,-30,W+60,H+60)}
+    const fo=T>END-.8?(T-(END-.8))/.8:0;el.style.opacity=String(1-Math.min(1,fo))};
+  /* ---- control ---- */
+  let stage=0;const lines=[[1,3,I.line1],[3.1,5.3,I.line2]];
+  const frame=now=>{
+    if(done)return;
+    const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+    const T=started?Math.max(0,(now-t0)/1000*sp):0;
+    draw(T,dt,now);
+    if(started){
+      const ln=lines.find(x=>T>=x[0]&&T<x[1]);
+      if(ln){if(l1.textContent!==ln[2])l1.textContent=ln[2];l1.classList.add('on')}else l1.classList.remove('on');
+      if(T>=5.55&&!stage){stage=1;ttl.classList.add('on')}
+      if(T>=6.7&&stage===1){stage=2;sub.classList.add('on')}
+      if(T>END){stop();return}}
+    raf=requestAnimationFrame(frame)};
+  const start=()=>{
+    if(started||done)return;started=true;gate.style.display='none';
+    t0=performance.now()+60;
+    if(wantSound){try{
+      AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();
+      master=AC.createGain();const cp=AC.createDynamicsCompressor();master.connect(cp);cp.connect(AC.destination);
+      const a0=AC.currentTime+.06,at=s=>a0+s/sp;
+      beats.forEach(b=>b.boom?boom(at(b.t)):drum(at(b.t),b.p));
+      horn(at(5.35),3.4/sp);nz(at(4.5),1.1/sp,300,900,'bandpass',.45)}catch(e){}}
+    if(I.haptics)beats.forEach(b=>timers.push(setTimeout(()=>vibrate(b.boom?[260]:[b.p>.9?45:30]),Math.max(0,b.t*1000/sp))))};
+  function stop(){
+    if(done)return;done=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);removeEventListener('resize',fit);
+    try{if(master)master.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}
+    el.remove();introRun=null}
+  el.querySelector('.i-skip').addEventListener('click',e=>{e.stopPropagation();stop()});
+  gate.addEventListener('click',start);
+  if(!wantSound||preview)start();
+  introRun={stop};raf=requestAnimationFrame(frame)}
+
+/* ============================================================================
    7. VISTAS — cada función devuelve el HTML de una pantalla. Todo texto del
    usuario o de la configuración pasa por esc() antes de insertarse.
    ============================================================================ */
@@ -2023,6 +2231,7 @@ const WAVES=['sine','square','sawtooth','triangle'];
 /** Opciones fijas de los campos tipo lista desplegable (por nombre de campo). */
 const STATIC_OPTS={
   engine:[['solo','Solo (1 jugador contra la máquina)'],['duel','Duelo (2 jugadores, cada uno con su secreto)'],['group','Grupo (número de la máquina, por turnos)']],
+  frequency:[['session','Una vez por visita (al abrir el juego)'],['always','Siempre que se abra o recargue'],['device','Solo la primera vez en este dispositivo']],
   anim:ANIMS,field:COND_FIELDS,op:COND_OPS,match:[['all','Todas las condiciones'],['any','Alguna condición']],
   screen:[['home','Inicio'],['lobby','Sala de espera'],['play','Durante el juego'],['done','Fin de partida']],type:WAVES.map(w=>[w,w])};
 /** Convierte una ruta con posiciones ('situations.3.when') en la clave de plantilla ('situations.N.when'). */
@@ -2106,7 +2315,7 @@ function vAdmin(){
 <label class="note">📁 Archivo .json: <input type="file" accept=".json,.txt,application/json" data-filefull="1"></label><button data-act="admimport" style="margin-top:8px">Cargar</button>`}
   else{
     const d=DEFAULTS[tab],c=ad.W[tab];
-    body=(HELP[tab]?`<p class="note">${esc(HELP[tab])}</p>`:'')+(Array.isArray(d)?admFields({[tab]:d},{[tab]:c},''):admFields(d,c,tab))}
+    body=(HELP[tab]?`<p class="note">${esc(HELP[tab])}</p>`:'')+(tab==='intro'?'<button class="pri" data-act="introplay" style="width:100%;margin-bottom:10px">▶ Ver el intro ahora</button>':'')+(Array.isArray(d)?admFields({[tab]:d},{[tab]:c},''):admFields(d,c,tab))}
   return `<div class="top"><button class="ghost" data-act="admhome">← Volver al juego</button><b>⚙️ Administración</b></div>
 <p class="note">Los cambios guardados se aplican a todos los jugadores. Puedes usar «Probar solo aquí» para verlos antes en este dispositivo.</p>
 <div class="tabs">${[...Object.keys(DEFAULTS),'export'].map(k=>`<button class="${k===tab?'on':''}" data-act="admtab" data-v="${k}">${esc(TAB_LABELS[k]||k)}</button>`).join('')}</div>
@@ -2311,6 +2520,7 @@ function act(a,d){
     case 'colimp':{if(!isAdmin)return;const box=[...document.querySelectorAll('[data-imp]')].find(x=>x.dataset.imp===v);admImportCol(v,box?box.value:'');break}
     case 'colexp':{const box=[...document.querySelectorAll('[data-imp]')].find(x=>x.dataset.imp===v);if(box)box.value=JSON.stringify(getPath(A.adm.W,v),null,1);break}
     case 'admsave':admSave();break;
+    case 'introplay':introPlay(buildCfg(diffCfg(DEFAULTS,A.adm.W)).intro,true);break;
     case 'admtest':applyOverrides(diffCfg(DEFAULTS,A.adm.W),false);admMsg('👁️ Aplicado solo en este dispositivo. Pulsa «Guardar» para todos.');break;
     case 'admreset':A.adm.W=clone(DEFAULTS);A.adm.open=new Set();render();admMsg('Valores de fábrica cargados. Pulsa «Guardar» para aplicarlos a todos.');break;
     case 'admimport':{try{const r=impPayload($('#impbox').value);A.adm.W=buildCfg(r.ov);A.adm.open=new Set();render();admMsg('Configuración cargada'+(r.n?' con '+r.n+' imagen'+(r.n>1?'es':''):'')+'. Revísala y pulsa «Guardar».')}catch(e){admMsg('El texto no es una configuración válida.',true)}break}
@@ -2338,7 +2548,8 @@ if(STANDALONE)window.addEventListener('hashchange',()=>{if(!A.role)location.relo
   try{const c=ls.get('pf_cfg');if(c)cfgOverrides=JSON.parse(c)}catch(e){}
   CFG=buildCfg(cfgOverrides);applyTheme();
   if(!A.prof.av||!(AVS().includes(A.prof.av)||isImg(A.prof.av)||(isPh(A.prof.av)&&PH[A.prof.av])))A.prof.av=AVS()[0];
-  render()})();
+  render();
+  if(introWanted())introPlay()})();
 /** Conecta las capacidades de la plataforma: sala en línea, rol de administrador y configuración compartida. */
 (function platform(){
   if(!(window.claude&&window.claude.use))return;

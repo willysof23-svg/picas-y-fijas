@@ -69,6 +69,7 @@ El archivo tiene 9 secciones numeradas con cabeceras de bloque (`/* ===== N. …
 | 4 | MOTOR | Reglas del juego, **puras** respecto a la red; viven en el anfitrión. | `newSecret`, `score`, `hostInit`, `doGuess`, `advance`, `pub`, `parse` |
 | 5 | RED | `hook()` conecta oyentes; `p2pJoin()` implementa la sala punto a punto. | `hook`, `bcast`, `onState`, `p2pJoin`, `leave` |
 | 6 | EFECTOS | Sonido, vibración, confeti, escena del avatar. | `fire`, `resolveFx`, `showStage` |
+| 6b | INTRO | Pantalla de entrada: `introWanted()` decide si se muestra, `introPlay(opt,preview)` crea `#intro` (canvas + textos), dibuja por fotogramas (`draw`) y sintetiza el audio (`drum/boom/horn/nz`). Línea de tiempo en «segundos de escena» (`beats`, `END`). | `CFG.intro`, `introRun` |
 | 7 | VISTAS | HTML de cada pantalla. | `vHome … vDone`, `render` |
 | 8 | ADMINISTRACIÓN | Panel autogenerado + importar/exportar. | `vAdmin`, `admFields`, `admCollection`, `admColOp` |
 | 9 | ACCIONES Y ARRANQUE | Oyente de clics único (`act`), `boot()` y `platform()`. | `act`, `create`, `joinRoom` |
@@ -196,6 +197,12 @@ Es el cambio **más profundo**: toca `hostInit`, `startGame`, `doGuess`, `pub`/`
 `expPayload(W)` agrega a la exportación la clave `_imagenes` (`{id: data:}`) con las imágenes de `LIB` que la configuración usa;
 `impPayload(txt)` la separa al importar, valida cada una (`id` de 32 hex + `okData`, máx. 60) y las guarda en `pf_lib`.
 `buildCfg` ignora `_imagenes` (no existe en `DEFAULTS`). En la plataforma las imágenes viven como assets, por eso allí solo quedan en memoria.
+
+### 5.7c Modificar el intro
+* Textos, colores, velocidad, frecuencia: **sin código**, en `DEFAULTS.intro` / pestaña «🔥 Intro».
+* Cambiar la escena: editar `draw()` (capas en orden: cielo → luna → guerreros → cresta → antorchas → ondas → brasas → viñeta/destello) y `warrior()` (figura en «alturas», y negativa = arriba).
+* Cambiar el ritmo/sonido: lista `beats` (`{t,p,boom}`) y funciones de audio; los tiempos de frases están en `lines` y en `frame()`.
+* El intro **no se muestra a navegadores automáticos** (`navigator.webdriver`) salvo con `?intro=1`; así las pruebas no se bloquean. Se prueba con `tests/prueba_intro.js`.
 
 ### 5.8 Cambiar el servidor de conexión (si el público gratuito falla)
 Sin tocar código: pestaña **En línea → Servidor de conexión / puerto / ruta / seguro** (un servidor PeerJS propio, por ejemplo `npx peerjs --port 9000`).

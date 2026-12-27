@@ -73,6 +73,7 @@ Al pulsar **⚙️ Administrar** ves, de arriba abajo:
 | Pestaña | Para qué sirve | Ejemplos de cosas que puedes cambiar |
 |---|---|---|
 | **🏷️ Marca** | Nombre y presentación | Título de la pestaña del navegador, título grande, frase bajo el título, **línea de versión** del pie (déjala vacía para ocultarla) |
+| **🔥 Intro** | Pantalla de entrada «guerreros ancestrales» | Encender/apagar, cada cuánto se muestra, sonido y vibración, velocidad, cantidad de guerreros, colores de cielo/fuego/luna, **todas las frases** y el título del golpe final (§4.12) |
 | **🎨 Tema** | Apariencia | Todos los colores (fondo, tarjetas, acento, aciertos, errores…), redondeo de esquinas, tipo de letra, ancho de la pantalla, fondo animado |
 | **📏 Reglas** | Reglas generales de todas las partidas | Cifras mínimas/máximas/iniciales, dígitos repetidos, cero inicial, última oportunidad del duelo, pistas por jugador, máximo de jugadores, intentos máximos, segundos por turno, **orden de turnos** (por llegada o al azar) |
 | **🎮 Modos** | Lista de modos de juego | Activar/apagar modos, renombrarlos, cambiar su ícono y descripción, **crear modos nuevos** con sus propias reglas (ver §4.4) |
@@ -193,6 +194,25 @@ Detalles:
 * **Solo en un mismo celular:** **🌐 En línea →** desmarca **«Permitir modo en línea»**.
 * **Limitar jugadores:** **📏 Reglas → Máximo de jugadores** (para todos) o por modo en **🎮 Modos → Máx. jugadores**.
 * **Segundos por turno** (para que no se pare el juego si alguien se distrae): **📏 Reglas** (o por modo).
+
+### 4.12 El intro de guerreros (entrada con impacto)
+Al abrir el juego aparece una escena: una luna roja, guerreros ancestrales que emergen con lanzas y escudos, antorchas, tambores que aceleran
+y un golpe final con el título. Todo se dibuja y suena por código (no usa archivos).
+
+1. **⚙️ Administrar → 🔥 Intro.**
+2. Pulsa **«▶ Ver el intro ahora»**: lo ves con lo que tengas en pantalla, **sin haber guardado**.
+3. Cambia lo que quieras:
+   * **Mostrar el intro** (apagarlo del todo) y **Cada cuánto se muestra**: *una vez por visita* (recomendado), *siempre* o *solo la primera vez en el dispositivo*.
+   * **También a quien llega con un enlace de invitación:** apágalo si prefieres que tus amigos entren directo a la sala.
+   * **Con sonido:** los tambores y la trompeta necesitan un **toque inicial** («Toca para despertar a los guerreros»), porque los navegadores no dejan sonar nada sin que la persona toque. Si lo apagas, el intro arranca solo y en silencio.
+   * **Velocidad**, **Volumen del intro**, **Cantidad de guerreros** (3 a 9) y los **tres colores**.
+   * **Frases:** texto de «toca», frase 1, frase 2, **título**, **frase final** y texto de «Saltar».
+4. **Guardar.**
+
+Notas:
+* Siempre hay un botón **«Saltar ⏭»** arriba a la derecha.
+* Para verlo cuando quieras, agrega **`?intro=1`** al final del enlace: `https://willysof23-svg.github.io/picas-y-fijas/?intro=1`.
+* Con la opción de «reducir movimiento» del celular activada, se quitan los temblores de pantalla.
 
 ### 4.11 Cambiar textos de la interfaz
 * **📝 Textos** contiene todos los mensajes: botones, avisos, explicaciones, el «¿Cómo se juega?»…
