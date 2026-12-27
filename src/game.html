@@ -128,6 +128,7 @@ body.tv .secret i{width:80px;height:100px;font-size:50px}
 @keyframes islam{0%{transform:translateY(-140px) scale(3.2) rotate(-6deg);opacity:0;filter:blur(14px)}55%{opacity:1;filter:blur(0)}100%{transform:none;opacity:1}}
 #intro .i-sub{font:italic 800 clamp(18px,5.4vw,34px)/1.2 Georgia,serif;color:#ffcf8a;letter-spacing:.08em;text-shadow:0 0 16px var(--fire),0 2px 3px #000,0 0 10px #000;opacity:0;transform:translateY(14px);transition:opacity .8s,transform .8s}
 #intro .i-sub.on{opacity:1;transform:none}
+#intro .i-flash{position:absolute;inset:0;background:#ffecc8;opacity:0;pointer-events:none}
 #intro .i-skip{position:absolute;top:12px;right:12px;z-index:2;background:#0009;color:#fff;border:1px solid #fff4;border-radius:20px;padding:8px 14px;font-size:14px;width:auto}
 #intro .i-gate{position:absolute;inset:0;display:grid;place-items:center;text-align:center;cursor:pointer;background:radial-gradient(circle,#0000 20%,#000a)}
 #intro .i-gate p{margin:0;padding:0 28px;font:800 clamp(20px,6vw,34px)/1.3 Georgia,serif;color:#ffd9a0;text-shadow:0 0 22px var(--fire);animation:igate 1.4s ease-in-out infinite}
@@ -288,7 +289,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 25 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 26 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -297,6 +298,7 @@ const DEFAULTS={
     showOnInvite:true,                    // también a quien entra con un enlace de invitación
     sound:true,                           // tambores y trompeta (pide un toque inicial para poder sonar)
     haptics:true,                         // vibración con cada tambor (celulares)
+    mode3d:true,                          // escena 3D real (WebGL); si el dispositivo no puede, usa el intro 2D
     speed:1,                              // velocidad: 1 normal, 0.5 lento, 2 el doble de rápido
     volume:1,                             // volumen propio del intro (0 a 2), se multiplica por el volumen general
     warriors:7,                           // cantidad de guerreros (3 a 9)
@@ -1322,7 +1324,7 @@ const TAB_LABELS={brand:'🏷️ Marca',intro:'🔥 Intro',theme:'🎨 Tema',rul
 const LABELS={
   'theme.depth3d':'Efecto 3D (botones y teclas con volumen, tarjetas con grosor)','theme.tilt':'Inclinación 3D al tocar o pasar el puntero (grados, 0 = ninguna)',
   'intro.enabled':'Mostrar el intro al abrir el juego','intro.frequency':'Cada cuánto se muestra','intro.showOnInvite':'También a quien llega con un enlace de invitación',
-  'intro.sound':'Con sonido (tambores y trompeta; pide un toque inicial)','intro.haptics':'Vibrar con cada tambor','intro.speed':'Velocidad (0.5 lento · 1 normal · 2 rápido)',
+  'intro.sound':'Con sonido (tambores y trompeta; pide un toque inicial)','intro.haptics':'Vibrar con cada tambor','intro.mode3d':'Intro en 3D real (WebGL; si no se puede, usa el 2D)','intro.speed':'Velocidad (0.5 lento · 1 normal · 2 rápido)',
   'intro.volume':'Volumen del intro (0 a 2)','intro.warriors':'Cantidad de guerreros (3 a 9)','intro.colorSky':'Color del cielo','intro.colorFire':'Color del fuego','intro.colorMoon':'Color de la luna',
   'intro.tapText':'Texto de «toca para empezar»','intro.line1':'Frase 1 (aparece al principio)','intro.line2':'Frase 2 (con los tambores)','intro.title':'Título del golpe final','intro.subtitle':'Frase final','intro.skipText':'Texto del botón saltar',
   'rules.minDigits':'Cifras mínimas (1-10)','rules.maxDigits':'Cifras máximas (1-10)','rules.defaultDigits':'Cifras iniciales',
@@ -1921,6 +1923,117 @@ function introWanted(){
 /** '#rrggbb' → 'rgba(r,g,b,a)'. */
 const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 /**
+ * Escena 3D del intro (three.js / WebGL): luna, estrellas, colinas, guerreros modelados con formas 3D (piernas, falda,
+ * torso, cabeza con ojos de fuego, penacho de plumas, lanza y escudo), antorchas con luz que parpadea, brasas y ondas de
+ * choque; la cámara avanza y se sacude con los tambores. Lanza una excepción si no hay WebGL: entonces el intro usa
+ * la versión 2D de respaldo. Devuelve {resize, draw, dispose}.
+ * `beats` son los golpes de tambor de introPlay (misma línea de tiempo que el sonido); `pulse`/`seg` sus ayudas.
+ */
+function intro3d(cv,I,n,beats,reduce,dpr,pulse,seg){
+  const TH=window.THREE;if(!TH)throw new Error('sin three.js');
+  const R=new TH.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+  R.setPixelRatio(dpr);
+  const sc=new TH.Scene(),cam=new TH.PerspectiveCamera(55,1,.1,220),C=h=>new TH.Color(h),ADD=TH.AdditiveBlending;
+  /** Textura dibujada en un canvas pequeño. */
+  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return new TH.CanvasTexture(c)};
+  const glowT=tex(64,64,(g,w)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
+  /* cielo (degradado de fondo) y niebla */
+  sc.background=tex(4,256,(g,w,h)=>{const r=g.createLinearGradient(0,0,0,h);r.addColorStop(0,'#04020a');r.addColorStop(.55,I.colorSky);r.addColorStop(1,rgba(I.colorFire,.45));g.fillStyle=r;g.fillRect(0,0,w,h)});
+  sc.fog=new TH.FogExp2(C(I.colorSky),.014);
+  /* luna con cráteres + resplandor */
+  const moonT=tex(256,256,(g,w)=>{const r=g.createRadialGradient(110,100,10,128,128,128);r.addColorStop(0,I.colorMoon);r.addColorStop(1,I.colorFire);g.fillStyle=r;g.fillRect(0,0,w,w);
+    g.fillStyle='rgba(60,10,0,.16)';[[150,90,34],[90,160,26],[170,170,18],[110,70,14]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,7);g.fill()})});
+  const moon=new TH.Mesh(new TH.SphereGeometry(7,40,28),new TH.MeshBasicMaterial({map:moonT,fog:false}));moon.position.set(0,13,-42);sc.add(moon);
+  const halo=new TH.Sprite(new TH.SpriteMaterial({map:glowT,color:C(I.colorMoon),blending:ADD,depthWrite:false,transparent:true,fog:false,opacity:.7}));halo.scale.set(46,46,1);halo.position.copy(moon.position);halo.position.z+=1;sc.add(halo);
+  /* estrellas */
+  const sp=new Float32Array(300*3);for(let i=0;i<300;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.1,d=120;sp[i*3]=Math.cos(a)*Math.cos(e)*d;sp[i*3+1]=Math.sin(e)*d*.8+10;sp[i*3+2]=-Math.abs(Math.sin(a)*Math.cos(e)*d)-20}
+  const sg=new TH.BufferGeometry();sg.setAttribute('position',new TH.BufferAttribute(sp,3));
+  sc.add(new TH.Points(sg,new TH.PointsMaterial({color:0xffffff,size:.7,sizeAttenuation:false,transparent:true,opacity:.55,fog:false,depthWrite:false})));
+  /* suelo y colinas lejanas */
+  const ground=new TH.Mesh(new TH.PlaneGeometry(160,120),new TH.MeshLambertMaterial({color:0x1a0c0a}));ground.rotation.x=-Math.PI/2;ground.position.z=-30;sc.add(ground);
+  const hillM=new TH.MeshBasicMaterial({color:0x06030a});
+  [[-34,-46,13,5],[-14,-52,16,7],[10,-48,15,5.5],[30,-50,14,6.5],[48,-44,12,4.5],[-50,-42,11,4]].forEach(h=>{const m=new TH.Mesh(new TH.ConeGeometry(h[2],h[3],6),hillM);m.position.set(h[0],h[3]/2-.2,h[1]);sc.add(m)});
+  /* luces: cielo, luna por detrás, relleno de fuego al frente y dos antorchas */
+  sc.add(new TH.HemisphereLight(0x4a1a2a,0x1a0a05,.6));
+  const back=new TH.DirectionalLight(C(I.colorMoon),.8);back.position.set(0,10,-30);sc.add(back);
+  const fill=new TH.PointLight(C(I.colorFire),.8,24,1.4);fill.position.set(0,.8,9);sc.add(fill);
+  /* guerrero: piezas simples (cajas, cilindros, conos, esferas) agrupadas */
+  const M=(c,e)=>new TH.MeshLambertMaterial({color:c,emissive:e||0x000000});
+  const skin=M(0x160b0d),cloth=M(0x3a0d0d,0x120000),gold=M(0xffc24a,0x553d00),eye=new TH.MeshBasicMaterial({color:C(I.colorFire)}),wood=M(0x2a160c),steel=M(0x8a8f9a,0x1a1c22);
+  const plume=[M(0xb31217,0x3a0000),M(0xff6a1a,0x4a1c00),M(0xffc24a,0x4a3800)];
+  const mesh=(geo,mat,x,y,z)=>{const m=new TH.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);return m};
+  const legG=new TH.BoxGeometry(.2,.85,.2),skirtG=new TH.CylinderGeometry(.24,.4,.4,8),torsoG=new TH.CylinderGeometry(.3,.22,.78,8),headG=new TH.SphereGeometry(.16,14,10),
+    armG=new TH.BoxGeometry(.11,.56,.11),spearG=new TH.CylinderGeometry(.022,.022,3.1,6),tipG=new TH.ConeGeometry(.07,.32,6),shieldG=new TH.CylinderGeometry(.38,.38,.07,18),ringG=new TH.TorusGeometry(.24,.03,6,18),eyeG=new TH.SphereGeometry(.024,6,6);
+  const makeWarrior=k=>{
+    const g=new TH.Group();
+    [-.13,.13].forEach(x=>g.add(mesh(legG,skin,x,.425,0)));
+    g.add(mesh(skirtG,cloth,0,.98,0));g.add(mesh(torsoG,skin,0,1.4,0));
+    const sash=mesh(new TH.TorusGeometry(.27,.035,6,14),gold,0,1.62,0);sash.rotation.x=Math.PI/2;g.add(sash);
+    g.add(mesh(headG,skin,0,1.88,0));g.add(mesh(eyeG,eye,-.06,1.9,.14));g.add(mesh(eyeG,eye,.06,1.9,.14));
+    for(let i=0;i<9;i++){const a=-1.3+i*.325,L=.5+(i%2)*.14,f=mesh(new TH.ConeGeometry(.045,L,5),plume[(i+k)%3],Math.sin(a)*(.1+L/2),1.98+Math.cos(a)*(.08+L/2),-.02);f.rotation.z=-a;g.add(f)}
+    const arm=new TH.Group();arm.position.set(-.34,1.65,0);arm.add(mesh(armG,skin,0,-.28,0));g.add(arm);      // brazo de la lanza (se levanta)
+    const spear=new TH.Group();spear.add(mesh(spearG,wood,0,0,0));spear.add(mesh(tipG,steel,0,1.7,0));g.add(spear);
+    const sArm=new TH.Group();sArm.position.set(.34,1.65,0);sArm.rotation.set(-.9,0,.35);sArm.add(mesh(armG,skin,0,-.28,0));g.add(sArm);
+    const sh=mesh(shieldG,cloth,.5,1.3,.24);sh.rotation.x=Math.PI/2;g.add(sh);const rg=mesh(ringG,gold,.5,1.3,.285);g.add(rg);
+    sc.add(g);return{g,arm,spear}};
+  const W=Array.from({length:n},(_,i)=>makeWarrior(i));
+  /** Coloca a los guerreros: una fila si cabe en pantalla, o varias en escalón (celular en vertical). */
+  let asp=1;
+  const layout=()=>{
+    const vis=2*Math.tan(27.5*Math.PI/180)*asp*11,per=Math.max(2,Math.min(n,Math.floor(vis*.78/1.3))),gap=Math.min(2.2,vis*.7/Math.max(1,per));
+    W.forEach((w,i)=>{const r=Math.floor(i/per),j=i%per,c=Math.min(per,n-r*per),x=(j-(c-1)/2)*gap+(r%2?gap*.3:0);
+      w.bx=x;w.bz=-r*1.9-Math.abs(x)*.04;w.by=r*.3;w.sc=(r===0&&Math.abs(j-(c-1)/2)<.6?1.15:1)*(1-r*.04);w.d=r*.35+Math.abs(j-(c-1)/2)*.12;w.ph=Math.random()*6})};
+  /* antorchas: poste, luz parpadeante y llamas */
+  const torches=[-1,1].map(s=>{const t=new TH.Group();t.add(mesh(new TH.CylinderGeometry(.06,.08,2.4,6),wood,0,1.2,0));
+    const L=new TH.PointLight(C(I.colorFire),2.4,26,1.5);L.position.set(0,2.6,.5);t.add(L);
+    const fl=Array.from({length:5},()=>{const sp=new TH.Sprite(new TH.SpriteMaterial({map:glowT,color:C(I.colorFire),blending:ADD,depthWrite:false,transparent:true,fog:false}));t.add(sp);return sp});
+    sc.add(t);return{t,L,fl,s}});
+  /* brasas: una sola nube de puntos */
+  const N=320,pp=new Float32Array(N*3),pc=new Float32Array(N*3),pv=new Float32Array(N*3),pl=new Float32Array(N),pm=new Float32Array(N);
+  const pg=new TH.BufferGeometry();pg.setAttribute('position',new TH.BufferAttribute(pp,3));pg.setAttribute('color',new TH.BufferAttribute(pc,3));
+  const pts=new TH.Points(pg,new TH.PointsMaterial({size:.2,map:glowT,vertexColors:true,blending:ADD,depthWrite:false,transparent:true,fog:false}));pts.frustumCulled=false;sc.add(pts);
+  let pi=0;const spark=(x,y,z,vx,vy,vz,life)=>{const i=pi++%N;pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;pv[i*3]=vx;pv[i*3+1]=vy;pv[i*3+2]=vz;pl[i]=pm[i]=life};
+  /* ondas de choque en el suelo (una por golpe fuerte) */
+  const rings=beats.filter(b=>b.p>=.9).map(b=>{const m=new TH.Mesh(new TH.RingGeometry(.9,1,64),new TH.MeshBasicMaterial({color:C(I.colorFire),transparent:true,blending:ADD,depthWrite:false,side:TH.DoubleSide,opacity:0}));m.rotation.x=-Math.PI/2;m.position.set(0,.06,-1);m.visible=false;sc.add(m);return{m,b}});
+  const flash=document.createElement('div');flash.className='i-flash';cv.parentNode.appendChild(flash);
+  const fc=new TH.Color(I.colorFire),fr=fc.r,fg=fc.g,fb=fc.b;let burst=false,fr0=0,acc=0,slow=false;
+  const resize=(w,h)=>{asp=w/h;R.setSize(w,h,false);cam.aspect=asp;cam.updateProjectionMatrix();layout()};
+  const draw=(T,dt,now,started)=>{
+    const p=pulse(T),cl=T>=5.55?T-5.55:-1,fa=seg(T,1.4,2.6);
+    /* cámara: avanza, golpea con cada tambor y se sacude */
+    const cz=14.5-3.3*seg(T,0,3.2)-1*seg(T,3.2,5.5)-.6*seg(T,5.55,5.9)+.8*seg(T,6,9),cx=Math.sin(T*.35)*1.1*(1-seg(T,5.55,6.6));
+    let sx=0,sy=0;if(!reduce){const a=(T>=3.2&&T<5.5?p*.12:0)+(cl>=0?Math.max(0,1-cl*1.4)*.7:0);sx=(Math.random()-.5)*a;sy=(Math.random()-.5)*a}
+    cam.position.set(cx+sx,1.15+.25*seg(T,0,3)+sy,cz);cam.lookAt(0,3.1,-8);cam.fov=55-p*2.2-(cl>=0?Math.max(0,1-cl)*3:0);cam.updateProjectionMatrix();
+    moon.scale.setScalar(1+.05*seg(T,0,9));halo.material.opacity=(.25+.6*seg(T,.2,2.6))*(1+.25*p);
+    /* guerreros: emergen, rebotan con el tambor y levantan la lanza */
+    const lift=T>=5.55?1:.25+.75*p;
+    W.forEach((w,i)=>{const rise=seg(T,1.1+w.d,2.9+w.d),th=-(.55+lift*1.9),hx=-.34+.55*Math.sin(th),hy=1.65-.55*Math.cos(th);
+      w.g.position.set(w.bx,w.by-(1-rise)*2.8+p*.07+Math.sin(now/420+w.ph)*.012,w.bz);w.g.scale.setScalar(w.sc);w.g.rotation.y=-w.bx*.035+Math.sin(now/900+w.ph)*.04;
+      w.arm.rotation.z=th;w.spear.position.set(hx,hy+.6,.08);w.spear.rotation.z=th*.04});
+    /* antorchas */
+    torches.forEach(o=>{const x=o.s*(Math.max(.6,Math.min(1,asp))*(W.length>4?7.4:5)+1.6);o.t.position.set(x,0,1.5);
+      o.L.intensity=(.4+2*fa)*(.85+.25*Math.sin(now/60+o.s*3)+.15*Math.sin(now/37))+p*1.8;
+      o.fl.forEach((sp,k)=>{const s=(1-k*.14)*(1.4+.3*Math.sin(now/90+k*1.7+o.s))*(.35+.65*fa);sp.scale.set(s,s*1.5,1);sp.position.set(Math.sin(now/130+k+o.s)*.08*k,2.5+k*.28,0);sp.material.opacity=.9*fa})});
+    fill.intensity=(.35+.45*fa)+p*1.2+(cl>=0?Math.max(0,1-cl)*3:0);
+    /* brasas */
+    const rate=!started?1:T<3.2?1.5:T<5.55?3+4*p:3;
+    for(let i=0,c=rate*dt*60;i<c;i++){if(Math.random()<.5){const o=torches[Math.random()<.5?0:1].t.position;spark(o.x+(Math.random()-.5)*.4,2.4,o.z,(Math.random()-.5)*.5,1.2+Math.random()*2.2,(Math.random()-.5)*.5,1.6+Math.random()*1.6)}
+      else spark((Math.random()-.5)*34,.1,-Math.random()*16+4,(Math.random()-.5)*.6,.8+Math.random()*1.6,(Math.random()-.5)*.4,2.5+Math.random()*2.5)}
+    if(cl>=0&&!burst){burst=true;for(let i=0;i<170;i++){const a=Math.random()*6.283,e=Math.random()*3.14-1.2,v=4+Math.random()*10;spark(0,3,0,Math.cos(a)*Math.cos(e)*v,Math.sin(e)*v*.7+2,Math.sin(a)*Math.cos(e)*v,1.2+Math.random()*1.4)}}
+    for(let i=0;i<N;i++){if(pl[i]<=0){pp[i*3+1]=-50;pc[i*3]=pc[i*3+1]=pc[i*3+2]=0;continue}
+      pl[i]-=dt;pp[i*3]+=pv[i*3]*dt+Math.sin(pl[i]*3+i)*.4*dt;pp[i*3+1]+=pv[i*3+1]*dt;pp[i*3+2]+=pv[i*3+2]*dt;pv[i*3+1]*=1-.2*dt;
+      const f=Math.max(0,Math.min(1,pl[i]/pm[i]*1.4));pc[i*3]=fr*f+f*.2;pc[i*3+1]=(fg*.7+.3)*f*.8;pc[i*3+2]=(fb*.5+.1)*f*.5}
+    pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;
+    /* ondas de choque */
+    rings.forEach(o=>{const a=T-o.b.t,on=a>=0&&a<1.3;o.m.visible=on;if(on){const k=a/1.3;o.m.scale.setScalar(1+k*(o.b.boom?38:24));o.m.material.opacity=(1-k)*.8*Math.min(1,o.b.p)}});
+    flash.style.opacity=cl>=0&&cl<.4?String((1-cl/.4)*.9):'0';
+    R.render(sc,cam);
+    /* equipos lentos: tras 50 fotogramas con más de 45 ms, baja la resolución una sola vez */
+    if(started&&!slow&&++fr0<=50){acc+=dt;if(fr0===50&&acc/50>.045&&R.getPixelRatio()>1){slow=true;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false)}}};
+  const dispose=()=>{try{sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});if(sc.background&&sc.background.dispose)sc.background.dispose();R.dispose();R.forceContextLoss()}catch(e){}flash.remove()};
+  return{resize,draw,dispose}}
+
+/**
  * Reproduce el intro. `opt` = ajustes a usar en lugar de CFG.intro (vista previa del administrador);
  * `preview` = true no recuerda que ya se vio y no pide el toque inicial (el clic del botón ya cuenta).
  */
@@ -1937,8 +2050,8 @@ function introPlay(opt,preview){
   el.style.setProperty('--fire',I.colorFire);
   document.body.appendChild(el);
   const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),l1=el.querySelector('.i-l1'),ttl=el.querySelector('.i-title'),sub=el.querySelector('.i-sub'),gate=el.querySelector('.i-gate');
-  const dpr=Math.min(2,window.devicePixelRatio||1);let W=0,H=0;
-  const fit=()=>{W=innerWidth;H=innerHeight;cv.width=W*dpr|0;cv.height=H*dpr|0;cv.style.width=W+'px';cv.style.height=H+'px'};fit();
+  const dpr=Math.min(2,window.devicePixelRatio||1);let W=0,H=0,g3=null,cv3=null;   // g3 = escena 3D (si hay WebGL); si no, se dibuja el intro 2D
+  const fit=()=>{W=innerWidth;H=innerHeight;if(g3)g3.resize(W,H);cv.width=W*dpr|0;cv.height=H*dpr|0;cv.style.width=W+'px';cv.style.height=H+'px'};
   addEventListener('resize',fit);
   /* ---- línea de tiempo ---- */
   const END=9.4,beats=[{t:.5,p:.55},{t:1.4,p:.55},{t:2.3,p:.6}];
@@ -1946,6 +2059,10 @@ function introPlay(opt,preview){
   beats.push({t:5.55,p:1.7,boom:1});
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),seg=(T,a,b)=>ease((T-a)/(b-a));
   const pulse=T=>{let v=0;for(const b of beats)if(b.t<=T)v=Math.max(v,b.p*Math.exp(-(T-b.t)*7));return v};
+  if(I.mode3d&&window.THREE){try{   // intro 3D real; si el dispositivo no tiene WebGL, queda el 2D
+    cv3=document.createElement('canvas');cv3.style.cssText='position:absolute;inset:0;width:100%;height:100%';el.insertBefore(cv3,cv);
+    g3=intro3d(cv3,I,I.warriors,beats,reduce,dpr,pulse,seg);cv.style.display='none'}catch(e){if(cv3)cv3.remove();cv3=null;g3=null}}
+  fit();
   /* ---- audio (tambores, trompeta, estruendo) sintetizados con WebAudio ---- */
   let nb=null,master=null,started=false,t0=0,raf=0,last=0,done=false;const timers=[];
   const vol=v=>v*CFG.sounds.volume*I.volume;
@@ -1989,7 +2106,7 @@ function introPlay(opt,preview){
     cx.strokeStyle=rgba(I.colorFire,.5*rimA+.2);cx.lineWidth=.02;cx.beginPath();cx.moveTo(.23,-.68);cx.lineTo(.23,-.42);cx.stroke();
     cx.restore()};
   /* ---- un fotograma ---- */
-  const draw=(T,dt,now)=>{
+  const draw2d=(T,dt,now)=>{
     const p=pulse(T),cl=T>=5.55?T-5.55:-1,gy=H*.76,hh=Math.min(H*.21,W/(n+1)*2.2),tx=[W*.06,W*.94];
     let sx=0,sy=0;
     if(!reduce){const a=(T>=3.2&&T<5.5?p*3:0)+(cl>=0?Math.max(0,1-cl*1.4)*16:0);sx=(Math.random()-.5)*a;sy=(Math.random()-.5)*a}
@@ -2032,7 +2149,13 @@ function introPlay(opt,preview){
     /* viñeta y destello */
     g=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');cx.fillStyle=g;cx.fillRect(-30,-30,W+60,H+60);
     if(cl>=0&&cl<.4){cx.fillStyle=`rgba(255,236,200,${(1-cl/.4)*.9})`;cx.fillRect(-30,-30,W+60,H+60)}
-    const fo=T>END-.8?(T-(END-.8))/.8:0;el.style.opacity=String(1-Math.min(1,fo))};
+    fade(T)};
+  /** Se desvanece al final. */
+  const fade=T=>{const fo=T>END-.8?(T-(END-.8))/.8:0;el.style.opacity=String(1-Math.min(1,fo))};
+  /** Un fotograma: 3D si hay; si el 3D falla a mitad de camino, pasa solo al 2D. */
+  const draw=(T,dt,now)=>{
+    if(g3){try{g3.draw(T,dt,now,started);fade(T);return}catch(e){g3.dispose();cv3.remove();g3=null;cv.style.display='';fit()}}
+    draw2d(T,dt,now)};
   /* ---- control ---- */
   let stage=0;const lines=[[1,3,I.line1],[3.1,5.3,I.line2]];
   const frame=now=>{
@@ -2060,6 +2183,7 @@ function introPlay(opt,preview){
   function stop(){
     if(done)return;done=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);removeEventListener('resize',fit);
     try{if(master)master.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}
+    if(g3){g3.dispose();g3=null}
     el.remove();introRun=null}
   el.querySelector('.i-skip').addEventListener('click',e=>{e.stopPropagation();stop()});
   gate.addEventListener('click',start);
@@ -2620,7 +2744,9 @@ if(STANDALONE)window.addEventListener('hashchange',()=>{if(!A.role)location.relo
   CFG=buildCfg(cfgOverrides);applyTheme();
   if(!A.prof.av||!(AVS().includes(A.prof.av)||isImg(A.prof.av)||(isPh(A.prof.av)&&PH[A.prof.av])))A.prof.av=AVS()[0];
   render();
-  if(introWanted())introPlay()})();
+  /* las librerías (three.js…) se cargan justo después de este script: se espera a que terminen */
+  const goIntro=()=>{if(introWanted())introPlay()};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',goIntro);else goIntro()})();
 /** Conecta las capacidades de la plataforma: sala en línea, rol de administrador y configuración compartida. */
 (function platform(){
   if(!(window.claude&&window.claude.use))return;

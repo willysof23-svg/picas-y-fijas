@@ -204,6 +204,14 @@ Es el cambio **más profundo**: toca `hostInit`, `startGame`, `doGuess`, `pub`/`
 * Cambiar el ritmo/sonido: lista `beats` (`{t,p,boom}`) y funciones de audio; los tiempos de frases están en `lines` y en `frame()`.
 * El intro **no se muestra a navegadores automáticos** (`navigator.webdriver`) salvo con `?intro=1`; así las pruebas no se bloquean. Se prueba con `tests/prueba_intro.js`.
 
+### 5.7c-bis Intro 3D (three.js)
+`intro3d(cv,I,n,beats,reduce,dpr,pulse,seg)` crea la escena (luna, estrellas, colinas, guerreros, antorchas, brasas, ondas) y devuelve `{resize,draw,dispose}`. Reglas importantes:
+* Se usa un **lienzo propio** (`cv3`) distinto del 2D: un `canvas` no puede ser a la vez 2D y WebGL; así el respaldo 2D siempre está disponible.
+* `draw` lanza excepción → `introPlay` descarta el 3D y sigue en 2D. `dispose` **debe** llamarse al salir (libera geometrías, texturas y el contexto WebGL; los navegadores limitan ~16 contextos).
+* Las librerías se cargan **después** del script del juego, por eso `boot()` espera a `DOMContentLoaded` antes de arrancar el intro.
+* three.js se incluye como `lib/three.min.js` (r149, la última con build UMD `three.min.js`). Para actualizarla habría que pasar a módulos ES.
+* Los guerreros se colocan con `layout()` según la proporción de la pantalla (una fila en horizontal, varias en escalón en vertical).
+
 ### 5.7d Efecto 3D
 Todo el 3D vive en un bloque de CSS «===== 3D =====» bajo `body.d3` (la clase la pone `applyTheme()` según `theme.depth3d`); al apagarlo vuelve el diseño plano original.
 Las tarjetas inclinables (`.big`, `.win`) usan las variables `--rx/--ry` que fija `tilt3d()`. **No pongas animaciones infinitas de `transform` en elementos pulsables**: los hacen «inestables» para las pruebas automáticas y para el dedo. Prueba: `tests/prueba_3d.js`.
@@ -243,4 +251,5 @@ Reemplaza `lib/peerjs.min.js` y/o `lib/qrcode.js` con la versión nueva, ejecuta
 
 ## 8. Licencias de terceros
 * **PeerJS** — MIT. https://peerjs.com
+* **three.js** (r149) — MIT. https://threejs.org (licencia en `lib/three.LICENSE.txt`)
 * **qrcode-generator** (Kazuhiko Arase) — MIT. https://github.com/kazuhikoarase/qrcode-generator

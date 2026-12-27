@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 25 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 26 del juego** (27 dic 2026).
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -320,3 +320,11 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 * **Qué hace:** cada cifra del número secreto es un **cubo de seis caras**. Mientras se juega se balancea suavemente mostrando sus costados con «?»; al terminar la partida **rueda y cae** mostrando la cifra.
 * **Cómo está hecho:** CSS 3D (`transform-style: preserve-3d`). La función `secretBoxes()` genera `<i>` (cara frontal, con el texto) y cinco `<s>` (costados y fondo). No usa librerías.
 * **Parámetros:** `features.dice3d` (Funciones) y `theme.depth3d` (Tema). Con cualquiera apagado vuelve la casilla plana.
+
+## Anexo: Intro en 3D real (v26)
+
+* **Qué es:** el intro de guerreros ahora es una **escena 3D (WebGL)** hecha con la librería **three.js**: luna con resplandor, estrellas, colinas, guerreros modelados con formas 3D (piernas, falda, torso, cabeza con ojos de fuego, penacho, lanza, escudo), antorchas con luz que parpadea, brasas, ondas de choque en el suelo y una cámara que avanza y se sacude con los tambores.
+* **Archivo nuevo:** `lib/three.min.js` (three.js r149, licencia MIT; su licencia está en `lib/three.LICENSE.txt`). `build.py` lo incluye dentro de `index.html`, que por eso pasó a pesar ~0,9 MB (~0,25 MB al descargarlo comprimido).
+* **Código:** función `intro3d()` en la sección 6b de `src/game.html`; `introPlay()` la usa si `intro.mode3d` está activo y hay WebGL.
+* **Respaldo:** si no hay WebGL, si falla a mitad de camino o `mode3d` está apagado, se usa el intro 2D anterior. Si el equipo va lento (más de 45 ms por fotograma al inicio) baja la resolución una vez.
+* **Misma línea de tiempo y sonido** que el 2D (tambores, trompeta, golpe final).

@@ -197,13 +197,14 @@ Detalles:
 
 ### 4.12 El intro de guerreros (entrada con impacto)
 Al abrir el juego aparece una escena: una luna roja, guerreros ancestrales que emergen con lanzas y escudos, antorchas, tambores que aceleran
-y un golpe final con el título. Todo se dibuja y suena por código (no usa archivos).
+y un golpe final con el título. Todo se dibuja y suena por código (no usa archivos de imagen ni de sonido).
 
 1. **⚙️ Administrar → 🔥 Intro.**
 2. Pulsa **«▶ Ver el intro ahora»**: lo ves con lo que tengas en pantalla, **sin haber guardado**.
 3. Cambia lo que quieras:
    * **Mostrar el intro** (apagarlo del todo) y **Cada cuánto se muestra**: *una vez por visita* (recomendado), *siempre* o *solo la primera vez en el dispositivo*.
    * **También a quien llega con un enlace de invitación:** apágalo si prefieres que tus amigos entren directo a la sala.
+   * **Intro en 3D real:** los guerreros son figuras 3D con luces, cámara que avanza y antorchas. Si el celular no soporta 3D (WebGL) o se pone lento, pasa solo a la versión dibujada en 2D. Puedes apagarlo si prefieres la versión liviana.
    * **Con sonido:** los tambores y la trompeta necesitan un **toque inicial** («Toca para despertar a los guerreros»), porque los navegadores no dejan sonar nada sin que la persona toque. Si lo apagas, el intro arranca solo y en silencio.
    * **Velocidad**, **Volumen del intro**, **Cantidad de guerreros** (3 a 9) y los **tres colores**.
    * **Frases:** texto de «toca», frase 1, frase 2, **título**, **frase final** y texto de «Saltar».

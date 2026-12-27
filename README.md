@@ -26,7 +26,7 @@ con «Exportar/Importar» se llevan a otro. Los invitados ven la configuración 
 ```
 index.html         el juego completo (generado; es lo que se publica)
 src/game.html      código fuente documentado
-lib/               PeerJS (conexión directa) y qrcode-generator
+lib/               PeerJS (conexión directa), qrcode-generator y three.js (intro 3D)
 build.py           genera index.html:  python3 build.py
 docs/              manuales
 tests/             pruebas automáticas
@@ -35,4 +35,4 @@ tests/             pruebas automáticas
 ## Notas
 La conexión entre celulares es directa (WebRTC, PeerJS) y usa el servidor público gratuito de PeerJS solo para presentarlos.
 En algunas redes móviles muy restrictivas puede no conectar; probar con wifi.
-Licencias de las librerías incluidas: PeerJS (MIT), qrcode-generator (MIT).
+Licencias de las librerías incluidas: PeerJS (MIT), qrcode-generator (MIT), three.js (MIT).
