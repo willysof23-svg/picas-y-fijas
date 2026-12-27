@@ -1,0 +1,45 @@
+# Pruebas automáticas
+
+Comprueban la **sala en línea con conexión directa (WebRTC real)** y la personalización del administrador, usando navegadores
+automáticos (Playwright/Chromium) y un servidor PeerJS **local** (sin internet).
+
+## Preparación (una sola vez)
+```bash
+cd tests
+npm init -y
+npm install playwright peer
+npx playwright install chromium     # si el navegador aún no está instalado
+```
+
+## Ejecución
+Abre **tres** terminales dentro de `tests/`:
+
+```bash
+# 1) servidor de presentación de PeerJS (puerto 9000)
+node servidor_peer.js
+
+# 2) servidor web que sirve el juego (puerto 8088), desde la carpeta raíz del proyecto
+cd .. && python3 -m http.server 8088
+
+# 3) las pruebas
+cd tests
+node prueba_sala_en_linea.js
+node prueba_fotos_config_admin.js
+```
+
+Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/picas-y-fijas/ node prueba_sala_en_linea.js`
+(las pruebas fuerzan el servidor local de PeerJS mediante la configuración `pf_cfg`).
+
+## Cómo leer los resultados
+* Cada línea `OK` es una comprobación pasada; `FAIL`, una fallida.
+* La última línea, `[]`, es la lista de errores de JavaScript de la página: debe estar vacía.
+
+## Qué cubren
+| Archivo | Qué comprueba |
+|---|---|
+| `prueba_sala_en_linea.js` | Crear sala, QR, entrar por `#CÓDIGO`, 3 jugadores, turnos que pasan entre navegadores, historial idéntico, reacción de un invitado |
+| `prueba_fotos_config_admin.js` | Foto de invitado visible para el anfitrión; la configuración del anfitrión llega al invitado; cierre de sala; activar administrador con 5 toques; imagen del administrador guardada y persistente |
+
+## Qué NO cubren (revisar a mano)
+* Celulares reales ni redes móviles distintas (hace falta una prueba manual con 2 personas).
+* El servidor público de PeerJS (aquí se usa uno local).

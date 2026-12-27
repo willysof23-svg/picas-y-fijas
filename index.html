@@ -16,18 +16,26 @@
                         frases, colores, sonidos, tiempos, funciones activas…).
     3. UTILIDADES ..... funciones pequeñas de apoyo.
     4. MOTOR .......... reglas del juego (vive en el dispositivo anfitrión).
-    5. RED ............ sala en línea (capacidad "room" de la plataforma).
+    5. RED ............ sala en línea. Dos transportes con la MISMA interfaz:
+                        a) página libre (GitHub Pages): conexión directa entre
+                           celulares con PeerJS/WebRTC (función p2pJoin);
+                        b) plataforma de Claude: capacidad "room".
     6. EFECTOS ........ sonido, vibración, confeti, escena del avatar.
     7. VISTAS ......... funciones que devuelven el HTML de cada pantalla.
     8. ADMINISTRACIÓN . panel generado automáticamente a partir de DEFAULTS.
     9. ACCIONES/ARRANQUE eventos de clic y arranque de la aplicación.
 
   PARA CAMBIAR ALGO SIN TOCAR CÓDIGO:
-    Entra con una cuenta que sea Editor o Propietario de la página, pulsa
-    «⚙️ Administrar» en la pantalla de inicio, cambia lo que quieras y pulsa
-    «Guardar y aplicar a todos». Lo guardado se almacena en la base de datos
-    de la página (documento config/main) y SOLO guarda las diferencias frente
-    a DEFAULTS. Si agregas un parámetro nuevo al código, aparece solo en el panel.
+    · Página libre: toca 5 veces el título en el inicio, pulsa «⚙️ Administrar»,
+      cambia lo que quieras y «Guardar» (se guarda en ese dispositivo, clave
+      localStorage 'pf_cfg'; Exportar/Importar lo lleva a otro dispositivo).
+    · Plataforma de Claude: entra como Editor/Propietario; se guarda en la base
+      de datos (documento config/main) y vale para todos.
+    En ambos casos SOLO se guardan las diferencias frente a DEFAULTS. Si agregas
+    un parámetro nuevo al código, aparece solo en el panel.
+
+  VER TAMBIÉN: docs/ESPECIFICACIONES_FUNCIONALES.md y docs/MANUAL_ADMINISTRADOR.md.
+  ESTE ARCHIVO (src/game.html) ES LA FUENTE: index.html se genera con build.py.
 
   PARA AGREGAR UN PARÁMETRO NUEVO EN EL FUTURO:
     Añádelo en DEFAULTS (con su valor de fábrica) y úsalo con CFG.<ruta>.
@@ -215,7 +223,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 18 · 26 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 19 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Apariencia. Los colores son hexadecimales (#rrggbb). */
   theme:{
@@ -1261,10 +1269,15 @@ const HELP={
 const $=s=>document.querySelector(s);
 /** Escapa texto para insertarlo de forma segura en HTML (nombres, frases, etc.). */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** Copia profunda de un objeto simple (JSON). Se usa para no modificar DEFAULTS sin querer. */
 const clone=o=>JSON.parse(JSON.stringify(o));
+/** ¿Es un objeto «normal» (no lista, no null)? */
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+/** Identificador corto aleatorio (6 caracteres) para jugadores locales y fichas de foto. */
 const rid=()=>Math.random().toString(36).slice(2,8);
+/** Elige un elemento al azar de una lista. */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/** Convierte `v` a entero dentro de [lo, hi]; si no es un número válido devuelve `def`. */
 const clampInt=(v,lo,hi,def)=>{v=Math.round(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):def};
 /** localStorage seguro (puede fallar en algunos navegadores). */
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -1273,7 +1286,9 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 let CFG=clone(DEFAULTS);
 /** Texto de la interfaz con variables: tx('turnOf',{name:'Ana'}). Devuelve texto plano (usar esc() al pintar). */
 const tx=(k,v={})=>{let s=CFG.texts[k];if(s==null)s=DEFAULTS.texts[k];if(s==null)s=k;return String(s).replace(/\{(\w+)\}/g,(m,n)=>v[n]!=null?v[n]:m)};
+/** Atajo: funciones activas globalmente (CFG.features). Para tener en cuenta el modo en curso usa featOn(). */
 const F=()=>CFG.features;
+/** Atajo: lista de avatares disponibles. */
 const AVS=()=>CFG.players.avatars;
 /** Limpia un nombre: sin caracteres de control ni < >, recortado al largo permitido. */
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,CFG.players.nameMaxLength);
@@ -1281,15 +1296,19 @@ const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,CFG
 const STANDALONE=!(window.claude&&window.claude.use);
 /** PH: fotos de jugadores (ficha 'ph:xxxxxx' → imagen en formato data:). LIB: imágenes que sube el administrador. */
 const PH={},LIB={};
+/** ¿Es una imagen en formato data: válida y de tamaño razonable? (se valida todo lo que llega por la red) */
 const okData=u=>typeof u==='string'&&u.length<40000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u);
 /** Una «imagen» se guarda como texto 'img:<id>' (archivo del administrador) o 'ph:<ficha>' (foto de un jugador). */
 const isImg=a=>typeof a==='string'&&/^img:[0-9a-f]{32}$/.test(a);
+/** ¿Es una ficha de foto de jugador ('ph:xxxxxx')? */
 const isPh=a=>typeof a==='string'&&/^ph:[a-z0-9]{3,10}$/.test(a);
+/** ¿Es válido este avatar? Texto/emoji de hasta 12 caracteres o una imagen 'img:<id>'. */
 const avOk=a=>typeof a==='string'&&a.length>0&&(a.length<=12||isImg(a));
 /** HTML de un avatar/expresión: <img> si es imagen, emoji/texto escapado si no. */
 const av=a=>isImg(a)?`<img class="im" alt="" src="${LIB[a.slice(4)]||'/_blob/'+a.slice(4)}">`:(isPh(a)?(PH[a]?`<img class="im" alt="" src="${PH[a]}">`:'🙂'):esc(a));
 /** Versión solo texto (para frases): las imágenes se muestran como 🖼️. */
 const avTxt=a=>(isImg(a)||isPh(a))?'🖼️':a;
+/** Color distinto y estable para el jugador número `i` (para el borde de su historial). */
 const color=i=>`hsl(${(i*57+20)%360} 80% 62%)`;
 
 /** Mezcla en `base` los valores de `ov` SOLO si la clave existe y el tipo coincide (evita datos basura). */
@@ -1318,6 +1337,7 @@ function normList(list,key){
     const o=mergeCfg(clone(tpl),it);
     if(hasId){let b=String(o.id||'item').replace(/[^\w-]/g,'')||'item',id=b,n=2;while(seen.has(id))id=b+n++;seen.add(id);o.id=id}
     return o})}
+/** Normaliza una lista de textos: convierte a texto, quita vacíos y, si queda vacía, usa `fb`. */
 const strList=(a,fb)=>{a=(Array.isArray(a)?a:[]).map(String).filter(x=>x.trim());return a.length?a:fb};
 /** Corrige valores fuera de rango para que una configuración errónea no rompa el juego. */
 function sane(c){
@@ -1428,6 +1448,7 @@ const modeTitle=()=>{const m=modeDef(S.mi);return m?m.title:''};
 const noticesHtml=scr=>CFG.notices.filter(n=>n.enabled&&n.screen===scr).map(n=>`<div class="card"><h2>${esc(n.icon)} ${esc(n.title)}</h2>${String(n.body).split('\n').map(l=>`<p>${esc(l)}</p>`).join('')}</div>`).join('');
 /** Cifras elegidas para el modo actual, dentro del rango que permiten sus reglas. */
 const digitsNow=()=>{const R=rulesOf(modeDef(A.mode));return A.n==null?R.defaultDigits:Math.min(R.maxDigits,Math.max(R.minDigits,A.n))};
+/** ¿Se puede jugar en línea ahora mismo? (hay conexión de sala y el administrador no la apagó) */
 const onlineOk=()=>!!room&&CFG.online.enabled;
 
 /* ============================================================================
@@ -1466,6 +1487,7 @@ function addPlayer(p){
   if(H.mode==='duel'&&(H.players.length>=2||H.status!=='lobby'))return false;
   if(H.players.length>=H.R.max)return false;
   H.players.push({id:p.id,n:p.n,a:p.a});return true}
+/** Cantidad de intentos que lleva el jugador número `i` en la partida actual. */
 const attemptsOf=i=>A.H.hist.filter(e=>e.i===i).length;
 /** Reinicia el reloj del turno (si hay límite de tiempo). */
 function resetTimer(){const H=A.H;H.turnEnd=H.R.turnSec>0?Date.now()+H.R.turnSec*1000:0}
@@ -1580,6 +1602,7 @@ function sendCfg(){
   const ov=diffCfg(DEFAULTS,CFG),lib={};
   (JSON.stringify(ov).match(/img:[0-9a-f]{32}/g)||[]).forEach(t=>{const id=t.slice(4);if(LIB[id])lib[id]=LIB[id]});
   net.emit('cfg',{ov,lib}).catch(()=>{})}
+/** Anfitrión: envía el estado público actual a todos los invitados. */
 function bcast(){if(net&&A.H)net.emit('state',pub()).catch(()=>{})}
 /** Anfitrión: refresca su propia vista, avisa saltos de turno, difunde el estado y repinta. */
 function sync(){const prev=S;S=parse(pub());noteSkip(prev,S);bcast();render()}
@@ -1609,6 +1632,7 @@ function startTimers(){
   else{
     timers.push(setInterval(()=>{if(!S||!S.pl.some(p=>p.id===me.id))sendJoin()},CFG.online.joinRetryMs));
     timers.push(setTimeout(()=>{if(!S){A.noroom=true;render()}},CFG.online.joinTimeoutMs))}}
+/** Invitado: avisa al anfitrión que quiere entrar (nombre, avatar y, si tiene, su foto). Se repite hasta que aparece en la lista. */
 function sendJoin(){
   if(!net)return;const d={pid:me.id,n:clean(A.prof.name)||CFG.players.defaultName,a:A.prof.av};
   if(isPh(d.a)&&PH[d.a])d.ph=PH[d.a];
@@ -1792,6 +1816,7 @@ async function uploadPhoto(file){
     if(!/^[0-9a-f]{32}$/.test(r.id))throw 0;
     A.prof.av='img:'+r.id;const pn=$('#pname');if(pn)A.prof.name=pn.value;render()}
   catch(e){toast(tx('toastPhotoFail'))}}
+/** Formulario de nombre + avatar (+ botón de foto si está disponible). Lo usan «solo», «unirse» y «agregar jugador». */
 function vProfile(){return `<label>${esc(tx('profName'))}</label><input type="text" id="pname" maxlength="${CFG.players.nameMaxLength}" autocomplete="off" placeholder="${esc(tx('profNamePh'))}" value="${esc(A.prof.name)}">
 <label>${esc(tx('profAvatar'))}</label><div class="avs">${(((isImg(A.prof.av)||(isPh(A.prof.av)&&PH[A.prof.av]))&&!AVS().includes(A.prof.av))?[A.prof.av,...AVS()]:AVS()).map(a=>`<button class="avb ${a===A.prof.av?'on':''}" data-act="av" data-v="${esc(a)}">${av(a)}</button>`).join('')}</div>
 ${CFG.players.photoUpload&&assetsApi?`<label class="note" style="margin-top:8px;display:block">${esc(tx('profPhoto'))} <input type="file" id="pphoto" accept="image/*"></label>`:''}`}
@@ -1833,6 +1858,7 @@ function head(){return `<div class="top"><span>${esc(modeTitle())} · <b>${S.n}<
 function chips(withDel){return `<div class="plist">${S.pl.map((p,i)=>{const act=S.st==='play'&&S.t===i;return `<span class="chip ${act?'act':''}"><span class="a">${av(p.a)}</span><span>${esc(p.n)}${p.id===me.id&&A.where==='online'?' '+esc(tx('you')):''}${S.ac[i]!=null&&S.st!=='lobby'?` <small>· ${S.ac[i]}</small>`:''}${F().wins&&S.wn&&S.wn[i]?` <small>🏆${S.wn[i]}</small>`:''}</span>${withDel?`<button data-act="delp" data-v="${i}">✕</button>`:''}</span>`}).join('')||`<span class="note">${esc(tx('lobbyNone'))}</span>`}</div>`}
 /** Enlace de invitación a la sala (la página libre entiende «#CÓDIGO» y abre directo la pantalla de unirse). */
 const shareUrl=()=>location.href.split('#')[0]+'#'+A.code.toUpperCase();
+/** Texto del mensaje de invitación (enlace + código) listo para compartir. */
 const shareMsg=()=>tx('shareMsg',{url:shareUrl(),code:A.code.toUpperCase()});
 /** Código QR del enlace como imagen (vacío si falla). */
 function qrUrl(u){try{const q=qrcode(0,'M');q.addData(u);q.make();return q.createDataURL(6,2)}catch(e){return''}}
@@ -1863,6 +1889,7 @@ function padHtml(masked){
   return `<div class="slots">${Array.from({length:n},(_,i)=>`<i class="${i===e.length?'cur':''}">${i<e.length?(masked?'●':e[i]):''}</i>`).join('')}</div>
 <div class="keys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-act="key" data-v="${d}" ${dis(String(d))?'disabled':''}>${d}</button>`).join('')}
 <button class="bk" data-act="back">⌫</button><button data-act="key" data-v="0" ${dis('0')?'disabled':''}>0</button><button class="ok" data-act="ok" ${e.length===n?'':'disabled'}>✔</button></div>`}
+/** Frase que explica cuántas cifras tiene el número y si se pueden repetir. */
 const digitsNote=()=>esc(tx(S.rp?'setupDigitsRep':'setupDigits',{n:S.n}));
 /** Duelo: elegir el número secreto de cada jugador. */
 function vSetup(){
@@ -1972,7 +1999,9 @@ const STATIC_OPTS={
 const normPath=p=>p.replace(/\.\d+(?=\.|$)/g,'.N');
 /** Lee/escribe un valor dentro de un objeto siguiendo una ruta 'a.b.c' (las listas usan su posición como clave). */
 function getPath(o,path){return path.split('.').reduce((x,k)=>x==null?x:x[k],o)}
+/** Escribe `val` dentro de `o` siguiendo una ruta 'a.b.c' (las listas usan su posición como clave). */
 function setPath(o,path,val){const ks=path.split('.');const last=ks.pop();const t=ks.reduce((x,k)=>x[k],o);t[last]=val}
+/** Nombre legible de un campo del panel (busca por ruta completa y luego por comodín '*.campo'). */
 const admLabel=(p,k)=>LABELS[normPath(p)]||LABELS['*.'+k]||k;
 /** Opciones de un campo de texto que en realidad es una elección (null = campo de texto libre). */
 function optsFor(k,p){
@@ -2072,10 +2101,12 @@ function admParseLines(text,p){
   return(emojiList&&!/\n/.test(text)?text.split(/[\s,;]+/):text.split(/\r?\n/)).map(x=>x.trim()).filter(Boolean)}
 /** Normaliza la copia de trabajo tras importar (completa campos, ids únicos, rangos). */
 const admNormalize=()=>{A.adm.W=buildCfg(diffCfg(DEFAULTS,A.adm.W))};
+/** Importa elementos nuevos a una LISTA de objetos del panel (JSON o líneas de texto). */
 function admImportCol(p,text){
   const key=normPath(p),items=admParseImport(text,key);
   if(!items.length)return admMsg('No encontré nada que importar.',true);
   const arr=getPath(A.adm.W,p);arr.push(...items.slice(0,200));admNormalize();render();admMsg(`📥 ${Math.min(items.length,200)} elemento(s) agregado(s). Revisa y guarda.`)}
+/** Importa líneas de texto a una lista simple de textos (frases, avatares…), sin repetir. */
 function admImportList(p,text){
   const items=admParseLines(text,p);if(!items.length)return admMsg('No encontré nada que importar.',true);
   const arr=getPath(A.adm.W,p);for(const x of items.slice(0,500))if(!arr.includes(x))arr.push(x);
@@ -2114,6 +2145,7 @@ function bindAdmin(){
   f.addEventListener('input',handler);f.addEventListener('change',handler);
   /* recuerda qué elementos plegables están abiertos al repintar */
   f.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){if(e.target.open)A.adm.open.add(k);else A.adm.open.delete(k)}},true)}
+/** Muestra un mensaje (ok o error) bajo los botones del panel y lo recuerda para repintados. */
 function admMsg(t,err){A.adm.msg=t;A.adm.err=!!err;const m=$('#admmsg');if(m){m.textContent=t;m.className=err?'errmsg':'okmsg'}}
 /** Aplica una configuración (cambios sobre DEFAULTS) a esta sesión. */
 function applyOverrides(ov,rerender){
@@ -2175,10 +2207,12 @@ async function joinRoom(){
   A.code=A.joinCode;toast(tx('toastJoining'));
   try{net=await room.join(roomName(A.code),STANDALONE?{host:false}:undefined)}catch(e){return toast(tx('toastJoinFail'))}
   A.role='client';A.where='online';S=null;lastJson='';A.screen='game';hook();startTimers();sendJoin();render()}
+/** El jugador confirma su número secreto (duelo): local, anfitrión o invitado. */
 function submitSecret(g){
   if(A.where==='local'){setSecret(S.pl[A.sidx].id,g);A.sidx++;A.ready=false;sync()}
   else if(A.role==='host'){setSecret(me.id,g);sync()}
   else{A.sent=true;net.emit('secret',{pid:me.id,s:g}).catch(()=>{});render()}}
+/** El jugador envía un intento: se valida y se manda al motor (local/anfitrión) o por la red (invitado). */
 function submitGuess(g){
   if(A.where==='local'||A.role==='host'){doGuess(A.where==='local'?S.pl[S.t].id:me.id,g);sync()}
   else{net.emit('guess',{pid:me.id,g}).catch(()=>{});render()}}
