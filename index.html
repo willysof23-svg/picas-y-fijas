@@ -241,7 +241,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 22 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 23 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -445,8 +445,8 @@ const DEFAULTS={
     soloRecord:true,                      // récord personal en modo solo
     legend:true,                          // leyenda F/P sobre la lista de intentos
     howToPlay:true,                       // «¿Cómo se juega?» en el inicio
-    historySplit:true,                    // historial separado: cada quien ve primero SOLO sus intentos; los demás, aparte y opcional
     situationalPhrases:true,              // frases según la situación
+    shareGame:true,                       // botón «Compartir este juego» en el inicio (página libre)
     historySplit:true                     // historial separado: cada quien ve primero SOLO sus intentos; los de los demás, aparte y opcional
   },
   /* Reacciones (LISTA): cada una puede tener su sonido y su confeti. */
@@ -1189,6 +1189,7 @@ const DEFAULTS={
     shareBtn:'📤 Invitar amigos', copyBtn:'📋 Copiar enlace', waBtn:'💬 WhatsApp', copied:'Enlace copiado ✅', adminOn:'Modo administrador activado ⚙️',
     shareHint:'Escanea el QR o toca «Invitar»: tus amigos entran directo a la sala',
     shareMsg:'¡Juega Picas y Fijas conmigo! Entra aquí 👉 {url}  (código {code})',
+    shareGameBtn:'📤 Compartir este juego', shareGameMsg:'🎯 ¡Te reto a Picas y Fijas! Adivina el número secreto, solo o con amigos desde cada celular. Entra aquí 👉 {url}',
     lobbyCode:'Código de la sala', lobbyShare:'Los demás abren este mismo enlace y tocan «{join}»',
     lobbyPlayers:'Jugadores ({n})', lobbyNone:'Aún no hay jugadores…',
     lobbyAdd:'Agregar jugador', lobbyAddBtn:'➕ Agregar', lobbyStart:'¡Empezar partida!',
@@ -1279,7 +1280,7 @@ const LABELS={
   'theme.animatedBackground':'Fondo animado','theme.radius':'Redondeo de tarjetas (px)','theme.maxWidth':'Ancho máximo celular (px)','theme.maxWidthTv':'Ancho máximo TV (px)','theme.bgGlow':'Resplandor del fondo','theme.good':'Color de las fijas','theme.warn':'Color de las picas','theme.accent2':'Acento (degradado)',
   'online.enabled':'Permitir modo en línea','online.tvOption':'Mostrar opción pantalla TV','online.codeLength':'Largo del código (3-8)','online.codeAlphabet':'Caracteres del código','online.heartbeatMs':'Reenvío de estado (ms)','online.joinRetryMs':'Reintento de unión (ms)','online.joinTimeoutMs':'Espera máxima de sala (ms)','online.joinCard':'Tarjeta «Unirme con código»',
   'players.photoUpload':'Permitir que cada jugador suba su foto','players.photoSize':'Tamaño de la foto (px)','players.avatars':'Avatares disponibles (uno por línea)','players.nameMaxLength':'Largo máximo del nombre',
-  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación','features.historySplit':'Historial separado (mis intentos / los demás)',
+  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación','features.shareGame':'Botón «Compartir este juego» en el inicio','features.historySplit':'Historial separado (mis intentos / los demás)',
   'timing.stageLoadStart':'Espera inicial de la escena (ms)','timing.stageDigitStep':'Pausa entre dígitos (ms)','timing.countdownStep':'Cada número de la cuenta regresiva (ms)','timing.reactFloatMs':'Vida de reacción flotante (ms)','timing.toastMs':'Duración de avisos (ms)','timing.orderToastMs':'Duración del aviso de orden sorteado (ms)',
   'sounds.enabled':'Sonidos activos','sounds.volume':'Volumen general (0-2)','haptics.enabled':'Vibración activa',
   'modes':'Modos de juego','reactions':'Reacciones','situations':'Situaciones (de arriba hacia abajo)','situations.N.when':'Condiciones','notices':'Avisos',
@@ -2042,6 +2043,7 @@ function vHome(){
   if(J.enabled&&CFG.online.enabled)h+=card(J.icon,J.title,J.desc,'joinscreen');
   h+=noticesHtml('home');
   if(F().howToPlay)h+=`<details><summary>${esc(tx('howTitle'))}</summary>${CFG.texts.howLines.map(l=>`<p>${esc(l)}</p>`).join('')}</details>`;
+  if(STANDALONE&&CFG.features.shareGame)h+=`<button class="ghost" data-act="sharegame" style="width:100%;margin-top:14px">${esc(tx('shareGameBtn'))}</button>`;
   if(isAdmin)h+=`<button class="ghost" data-act="admin" style="width:100%;margin-top:14px">${esc(tx('adminBtn'))}</button>`;
   if(B.version)h+=`<p class="ver">${esc(B.version)}</p>`;
   return h}
@@ -2508,6 +2510,8 @@ function act(a,d){
     case 'imgdel':{if(!isAdmin)return;const[ip,iv]=v.split('|'),ar=getPath(A.adm.W,ip),k=ar.indexOf(iv);if(k>=0&&ar.length>1)ar.splice(k,1);render();break}
     case 'share':{const d={title:CFG.brand.pageTitle,text:shareMsg()};
       if(navigator.share)navigator.share(d).catch(()=>{});else copyText(shareMsg());break}
+    case 'sharegame':{const m=tx('shareGameMsg',{url:location.origin+location.pathname}),d={title:CFG.brand.pageTitle,text:m};
+      if(navigator.share)navigator.share(d).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank');break}
     case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(shareMsg()),'_blank');break;
     case 'copylink':copyText(shareUrl());break;
     case 'hv':A.hv=v==='others'?'others':'mine';render();break;

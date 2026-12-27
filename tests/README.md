@@ -28,6 +28,7 @@ node prueba_fotos_config_admin.js
 node prueba_historial.js
 node prueba_exportar_imagenes.js     # no necesita el servidor PeerJS
 node prueba_intro.js                 # no necesita el servidor PeerJS
+node prueba_compartir_juego.js       # no necesita el servidor PeerJS
 ```
 
 Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/picas-y-fijas/ node prueba_sala_en_linea.js`
@@ -45,6 +46,7 @@ Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/pica
 | `prueba_historial.js` | Historial separado: cada jugador ve solo sus intentos con numeración propia; «Los demás» aparte; modo local sigue al jugador en turno |
 | `prueba_exportar_imagenes.js` | Exportar con imágenes en un dispositivo e importar en otro vacío: título e imagen se ven igual; imágenes inválidas y texto basura se rechazan |
 | `prueba_intro.js` | Intro: no estorba a navegadores automáticos, `?intro=1`, toque inicial, saltar, fin automático, frecuencia, invitación, sin sonido, pestaña y vista previa del administrador |
+| `prueba_compartir_juego.js` | Botón «Compartir este juego»: abre WhatsApp con el enlace del juego sin código de sala; se apaga en Funciones |
 
 ## Qué NO cubren (revisar a mano)
 * Celulares reales ni redes móviles distintas (hace falta una prueba manual con 2 personas).
