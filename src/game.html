@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Picas y Fijas</title>
+<meta name="claude:search" content="Picas y Fijas es un juego de adivinar un número secreto de 3 a 7 cifras. Se juega solo contra la máquina, entre dos personas, o en grupo por turnos con avatar y nombre, en un solo dispositivo o en línea desde varios celulares con un código de sala y una pantalla opcional tipo TV. Incluye un panel de administración para cambiar reglas, textos, colores, frases y sonidos. Parecido a Mastermind, Toros y Vacas o Bulls and Cows.">
+<!--
+  ============================================================================
+  PICAS Y FIJAS — archivo único (HTML + CSS + JavaScript)
+  ============================================================================
+  CÓMO ESTÁ ORGANIZADO EL CÓDIGO (de arriba hacia abajo):
+    1. CSS ............ estilos. Los colores/medidas salen de variables CSS que
+                        el JavaScript rellena desde la configuración (tema).
+    2. CONFIGURACIÓN .. objeto DEFAULTS: TODO lo parametrizable (reglas, textos,
+                        frases, colores, sonidos, tiempos, funciones activas…).
+    3. UTILIDADES ..... funciones pequeñas de apoyo.
+    4. MOTOR .......... reglas del juego (vive en el dispositivo anfitrión).
+    5. RED ............ sala en línea (capacidad "room" de la plataforma).
+    6. EFECTOS ........ sonido, vibración, confeti, escena del avatar.
+    7. VISTAS ......... funciones que devuelven el HTML de cada pantalla.
+    8. ADMINISTRACIÓN . panel generado automáticamente a partir de DEFAULTS.
+    9. ACCIONES/ARRANQUE eventos de clic y arranque de la aplicación.
+
+  PARA CAMBIAR ALGO SIN TOCAR CÓDIGO:
+    Entra con una cuenta que sea Editor o Propietario de la página, pulsa
+    «⚙️ Administrar» en la pantalla de inicio, cambia lo que quieras y pulsa
+    «Guardar y aplicar a todos». Lo guardado se almacena en la base de datos
+    de la página (documento config/main) y SOLO guarda las diferencias frente
+    a DEFAULTS. Si agregas un parámetro nuevo al código, aparece solo en el panel.
+
+  PARA AGREGAR UN PARÁMETRO NUEVO EN EL FUTURO:
+    Añádelo en DEFAULTS (con su valor de fábrica) y úsalo con CFG.<ruta>.
+    El panel de administración lo mostrará automáticamente.
+  ============================================================================
+-->
+<style>
+/* ===== 1. ESTILOS ===== Las variables --xxx las establece applyTheme() desde CFG.theme */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0e1124;--glow:#2b2f6b;--card:#1a1f3f;--card2:#242a52;--tx:#f2f4ff;--mu:#9aa3d6;--ac:#ffd24a;--ac2:#ff9f43;--f:#3ddc97;--p:#ff9f43;--bad:#ff6b81;--b1:#7b4dff;--b2:#ff4d8d;--rad:18px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--maxw:560px;--maxwtv:1100px}
+html,body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,var(--glow),var(--bg));min-height:100vh;color:var(--tx);font:16px/1.4 var(--font)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:14px 14px 40px}
+body.tv .wrap{max-width:var(--maxwtv);font-size:20px}
+h1{font-size:40px;margin:8px 0 2px;text-align:center;letter-spacing:.5px;text-shadow:0 0 24px color-mix(in srgb,var(--ac) 40%,transparent);animation:glow 3s ease-in-out infinite alternate}
+h1 span{color:var(--ac)}
+.sub{text-align:center;color:var(--mu);margin:0 0 16px}
+h2{margin:6px 0 10px;font-size:22px}
+.card{background:var(--card);border-radius:var(--rad);padding:16px;margin:12px 0;box-shadow:0 6px 24px #0005;backdrop-filter:blur(6px);border:1px solid #ffffff14}
+button{font:inherit;color:var(--tx);border:0;border-radius:14px;padding:12px 16px;background:var(--card2);cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.big{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:16px;margin:10px 0;background:var(--card);font-size:18px;box-shadow:0 4px 16px #0004;transition:transform .15s,box-shadow .2s}
+.big:hover{transform:translateY(-3px);box-shadow:0 10px 30px color-mix(in srgb,var(--b1) 35%,transparent)}
+.big b{display:block}.big small{color:var(--mu)}.big .ic{font-size:34px;filter:drop-shadow(0 4px 8px #0008);transition:transform .3s}.big:hover .ic{transform:rotate(-12deg) scale(1.2)}
+.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#241a00;font-weight:700;animation:pulse 2s infinite}
+.ghost{background:transparent;border:1px solid #ffffff30}
+.row2{display:flex;gap:10px;flex-wrap:wrap}.row2>*{flex:1}
+label{display:block;color:var(--mu);margin:10px 0 6px;font-size:14px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:2px solid #ffffff22;border-radius:12px;padding:12px}
+input[type=text]:focus,input[type=number]:focus,textarea:focus,select:focus{outline:0;border-color:var(--ac)}
+.avs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.avb{padding:6px 0;font-size:24px;background:var(--bg);border:2px solid transparent}
+.avb.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--bg))}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:center}
+.stepper b{font-size:38px;min-width:50px;text-align:center;color:var(--ac)}
+.stepper button{font-size:26px;width:54px;height:54px;padding:0}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:12px 8px}.seg .on{background:var(--ac);color:#241a00;font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;margin:12px 0;color:var(--tx)}
+.chk input{width:22px;height:22px}
+.note{color:var(--mu);font-size:14px}
+.warn{color:var(--p);font-size:14px}
+.code{font-size:56px;font-weight:800;letter-spacing:10px;text-align:center;color:var(--ac);margin:4px 0;font-family:ui-monospace,Menlo,monospace}
+.plist{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:999px;padding:6px 14px 6px 8px;border:2px solid transparent}
+.chip .a{font-size:26px}.chip small{color:var(--mu)}
+.chip.act{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--card2));box-shadow:0 0 18px color-mix(in srgb,var(--ac) 40%,transparent);animation:pulse 2s infinite}
+.chip button{padding:0 4px;background:none;color:var(--mu)}
+.secret{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.secret i{font-style:normal;display:grid;place-items:center;width:48px;height:60px;border-radius:12px;background:var(--bg);border:2px dashed #ffffff33;font-size:28px;font-weight:700;color:var(--ac);animation:float 2.6s ease-in-out infinite}
+body.tv .secret i{width:80px;height:100px;font-size:50px}
+.secret.rev i{border-style:solid;border-color:var(--ac);animation:flip .7s both;box-shadow:0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
+.secret.rev i:nth-child(2){animation-delay:.12s}.secret.rev i:nth-child(3){animation-delay:.24s}.secret.rev i:nth-child(4){animation-delay:.36s}.secret.rev i:nth-child(5){animation-delay:.48s}.secret.rev i:nth-child(6){animation-delay:.6s}.secret.rev i:nth-child(7){animation-delay:.72s}
+.turn{text-align:center;font-size:22px;margin:6px 0}
+.turn .a{font-size:34px;vertical-align:middle}
+.turn.mine{color:var(--ac);font-weight:700;animation:glow 1s ease-in-out infinite alternate}
+.tmr{text-align:center;font-weight:800;font-size:20px;color:var(--ac);margin:2px 0}.tmr.low{color:var(--bad);animation:shake .4s infinite}
+.slots{display:flex;gap:8px;justify-content:center;margin:6px 0 12px}
+.slots i{font-style:normal;display:grid;place-items:center;flex:1;max-width:56px;height:62px;background:var(--bg);border:2px solid #ffffff2a;border-radius:12px;font-size:30px;font-weight:700;transition:border-color .2s}
+.slots i.cur{border-color:var(--ac)}.slots i:not(:empty){border-color:var(--ac);animation:pop .25s}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{font-size:26px;font-weight:600;padding:14px 0;background:var(--card2);transition:transform .08s,background .2s}
+.keys button:active{background:var(--ac);color:#241a00;transform:scale(.9)}
+.keys .ok{background:var(--f);color:#04281a}.keys .bk{background:#3a2030}
+.hist{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.h{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:12px;padding:8px 10px;border-left:6px solid var(--c)}
+.h.new{animation:pop .5s ease}
+.h.hit{background:linear-gradient(90deg,#3a3512,#14513a);box-shadow:0 0 22px color-mix(in srgb,var(--ac) 45%,transparent)}
+.h .a{font-size:24px}.h .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu);font-size:14px}
+.h .g{font:700 24px ui-monospace,Menlo,monospace;letter-spacing:4px}
+.h .g b{display:inline-block}.h.new .g b{animation:flip .6s both;animation-delay:var(--d,0ms)}
+.pill{border-radius:999px;padding:3px 10px;font-weight:700;font-size:15px;white-space:nowrap}
+.pill.f{background:color-mix(in srgb,var(--f) 20%,transparent);color:var(--f)}.pill.p{background:color-mix(in srgb,var(--p) 20%,transparent);color:var(--p)}
+.h.new .pill{animation:pill .7s .5s both}
+.win{text-align:center}
+.win .a{font-size:84px;display:block;animation:bounce 1s infinite}
+.legend{color:var(--mu);font-size:13px;margin:4px 0}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:14px;gap:8px}
+.top b{color:var(--ac)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid #fff3;padding:10px 16px;border-radius:12px;z-index:30;max-width:90vw}
+details{background:var(--card);border-radius:14px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.cols{display:block}
+body.tv .cols{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:start}
+.mute{padding:6px 10px;background:transparent;font-size:18px}
+/* Fondo animado (se puede apagar desde el panel: theme.animatedBackground) */
+body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.35;animation:drift 18s ease-in-out infinite alternate}
+body::before{background:var(--b1);left:-20vmax;top:-20vmax}
+body::after{background:var(--b2);right:-25vmax;bottom:-25vmax;animation-delay:-9s}
+body.static::before,body.static::after{animation:none}
+#app>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(5){animation-delay:.2s}
+/* Animaciones */
+@keyframes drift{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+@keyframes glow{to{text-shadow:0 0 38px var(--ac),0 0 8px #fff4}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes pulse{70%{box-shadow:0 0 0 14px #ffd24a00}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes flip{0%{transform:rotateX(90deg) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+@keyframes pill{0%{transform:scale(0)}60%{transform:scale(1.35);box-shadow:0 0 18px currentColor}100%{transform:scale(1)}}
+@keyframes bounce{50%{transform:translateY(-14px) rotate(6deg)}}
+@keyframes float{50%{transform:translateY(-5px)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* Cuenta regresiva y reacciones flotantes */
+#cd{position:fixed;inset:0;display:grid;place-items:center;font:900 22vmin system-ui,sans-serif;color:#fff;text-shadow:0 0 40px var(--ac),0 0 10px #000;z-index:18;pointer-events:none;opacity:0}
+#cd.on{animation:cdpop .65s both}
+@keyframes cdpop{0%{transform:scale(2.6);opacity:0}30%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+.react{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}.react button{font-size:24px;padding:8px 12px}
+.fl{position:fixed;bottom:70px;font-size:38px;z-index:19;pointer-events:none;animation:flup 2.3s ease-out forwards}
+@keyframes flup{to{transform:translateY(-70vh) rotate(18deg) scale(1.4);opacity:0}}
+.hints{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:14px;color:var(--ac)}
+.hints span{background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:10px;padding:5px 10px;animation:pop .4s}
+.hintb{width:100%;margin-top:10px}
+.notes{margin-top:12px}.notes>div{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.notes button{padding:8px 0;font-size:14px;font-weight:700;background:var(--bg)}
+.notes .n1{background:#4a1d2a;color:#ff9aa9;text-decoration:line-through}.notes .n2{background:#14513a;color:var(--f)}
+/* Escena del avatar que carga el número y reacciona */
+#stage{position:fixed;left:0;right:0;top:58px;display:flex;justify-content:center;z-index:15;pointer-events:none;opacity:0;transform:translateY(-30px) scale(.9);transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.3,1.3)}
+#stage.on{opacity:1;transform:none}
+.sbox{background:#161a38f2;border:2px solid var(--ac);border-radius:24px;padding:12px 20px 14px;min-width:250px;max-width:92vw;text-align:center;box-shadow:0 0 40px color-mix(in srgb,var(--ac) 35%,transparent),0 14px 40px #000a}
+body.tv .sbox{transform:scale(1.5);transform-origin:top center}
+.sname{color:var(--mu);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.sav{position:relative;display:inline-block}
+.sav .ava{font-size:78px;display:block;line-height:1.1}
+.ver{text-align:center;color:var(--mu);font-size:11px;opacity:.6;margin:18px 0 4px}
+.nhelp{margin:0 0 8px;font-size:13px;color:var(--mu)}.nhelp summary{cursor:pointer;color:var(--ac)}.nhelp p{margin:6px 0}
+.qr{width:190px;height:190px;image-rendering:pixelated;background:#fff;padding:6px;border-radius:14px}
+.im{width:1em;height:1em;object-fit:cover;border-radius:22%;vertical-align:middle;display:inline-block}
+.win .a .im{margin:0 auto}
+.sav .badge{position:absolute;right:-18px;bottom:-4px;font-size:36px;animation:pop .4s}
+.sav.load .ava{animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-9px) rotate(-7deg)}}
+.sav.a-taunt .ava{animation:taunt .55s ease-in-out 4}
+@keyframes taunt{0%,100%{transform:rotate(0)}25%{transform:rotate(-20deg) scale(1.18)}75%{transform:rotate(20deg) scale(1.18)}}
+.sav.a-shake .ava{animation:shake .35s 4}
+.sav.a-bounce .ava{animation:bounce .5s infinite}
+.sav.a-spin .ava{animation:spin .9s ease-in-out 2}
+@keyframes spin{to{transform:rotate(360deg) scale(1.2)}}
+.sav.a-win .ava{animation:bounce .5s infinite;filter:drop-shadow(0 0 16px var(--ac))}
+.bub{position:relative;background:#fff;color:#1a1f3f;font-weight:800;border-radius:16px;padding:8px 14px;margin:12px 0 8px;font-size:18px;animation:pop .3s}
+.bub::before{content:"";position:absolute;top:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.dots::after{content:"";animation:dots 1.2s steps(1) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.sslots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.sslots i{font-style:normal;display:grid;place-items:center;width:40px;height:50px;border-radius:10px;background:var(--bg);border:2px dashed #ffffff40;font:800 26px ui-monospace,Menlo,monospace}
+.sslots i.in{border:2px solid var(--ac);color:var(--ac);animation:drop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-110px) scale(2.4);opacity:0}}
+.sres{margin-top:10px;display:flex;gap:10px;justify-content:center;min-height:28px}
+.sres .pill{font-size:18px;animation:pill .6s both}
+/* Panel de administración */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tabs button{padding:8px 12px;font-size:14px}.tabs .on{background:var(--ac);color:#241a00;font-weight:700}
+.adm h4{margin:16px 0 6px;color:var(--ac);font-size:15px;border-bottom:1px solid #ffffff20;padding-bottom:4px}
+.adm .fld{margin:8px 0}.adm .fld label{margin:0 0 4px}
+.adm textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.adm input[type=color]{width:70px;height:40px;padding:2px}
+.adm .help{color:var(--mu);font-size:12px;margin-top:2px}
+.admbar{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:8px;background:var(--card);padding:10px;border-radius:14px;box-shadow:0 6px 24px #000a;margin-top:12px}
+.admbar button{flex:1;min-width:140px}
+.adm details.item{background:var(--bg);border-radius:12px;padding:8px 12px;margin:8px 0;border:1px solid #ffffff18}
+.adm details.item>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+.adm .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .ctl{display:flex;gap:4px;flex-shrink:0}.adm .ctl button{padding:4px 9px;font-size:14px}
+.adm .itembody{padding-top:6px}.adm details.imp{background:transparent;padding:8px 0}
+.adm input[type=file]{width:auto;padding:6px;font-size:12px;border:0}
+.adm .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font-size:44px}.adm .th{position:relative}.adm .th button{position:absolute;top:-6px;right:-6px;padding:0 6px;font-size:12px;border-radius:50%}
+.okmsg{color:var(--f);font-weight:700}.errmsg{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"></div></div>
+<canvas id="fx"></canvas>
+<div id="stage"></div>
+<div id="cd"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+/* ============================================================================
+   2. CONFIGURACIÓN — TODO lo parametrizable vive aquí (valores de fábrica).
+   El administrador puede cambiar cualquier valor desde «⚙️ Administrar».
+   Regla de oro: el código NUNCA escribe textos, colores ni números "mágicos"
+   fuera de este objeto; siempre los lee de CFG.
+   ============================================================================ */
+const DEFAULTS={
+  /* Identidad de la aplicación */
+  brand:{
+    pageTitle:'Picas y Fijas',            // título de la pestaña del navegador
+    title:'Picas y',                      // título grande, parte normal
+    titleAccent:'Fijas',                  // título grande, parte resaltada
+    tagline:'Adivina el número secreto 🔢', // frase bajo el título
+    version:'versión 18 · 26 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+  },
+  /* Apariencia. Los colores son hexadecimales (#rrggbb). */
+  theme:{
+    bg:'#0e1124', bgGlow:'#2b2f6b',       // fondo oscuro y su resplandor superior
+    card:'#1a1f3f', card2:'#242a52',      // tarjetas y botones
+    text:'#f2f4ff', muted:'#9aa3d6',      // texto principal y secundario
+    accent:'#ffd24a', accent2:'#ff9f43',  // color de acento y su degradado
+    good:'#3ddc97', warn:'#ff9f43', bad:'#ff6b81', // fijas (verde), picas (naranja), alertas
+    blob1:'#7b4dff', blob2:'#ff4d8d',     // manchas de color del fondo animado
+    radius:18,                            // redondeo de tarjetas (px)
+    fontFamily:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
+    maxWidth:560, maxWidthTv:1100,        // ancho máximo en celular / en pantalla TV (px)
+    animatedBackground:true               // fondo en movimiento sí/no
+  },
+  /* Reglas del juego. Se "congelan" al crear cada partida. */
+  rules:{
+    minDigits:3, maxDigits:7, defaultDigits:4, // rango de cifras permitido y valor inicial (máx. 10)
+    repeatDigits:false,                   // ¿se permiten dígitos repetidos?
+    leadingZero:true,                     // ¿el número secreto puede empezar por 0?
+    duelLastChance:true,                  // duelo: si el 1.º acierta, el 2.º juega una última vez
+    hintsPerPlayer:1,                     // pistas por jugador y partida (0 = sin pistas)
+    maxPlayers:40,                        // máximo de jugadores en una sala
+    maxAttempts:0,                        // intentos máximos por jugador (0 = ilimitados)
+    turnSeconds:0,                        // segundos por turno (0 = sin límite de tiempo)
+    turnOrder:'join'                      // orden de turnos en grupo: 'join' = por llegada, 'random' = al azar en cada partida
+  },
+  /* Modos de juego (LISTA: se pueden agregar, duplicar, ordenar y borrar desde el panel).
+     engine = motor base: solo (1 jugador), duel (2 con secretos propios) o group (varios, número de la máquina).
+     Los campos numéricos con 0 o -1 y los de texto «inherit» heredan las reglas generales. */
+  modes:[
+    {
+      "id": "solo",
+      "engine": "solo",
+      "enabled": true,
+      "icon": "🤖",
+      "title": "Contra la máquina",
+      "desc": "Tú solo contra un número secreto",
+      "digitsMin": 0,
+      "digitsMax": 0,
+      "digitsDefault": 0,
+      "maxPlayers": 0,
+      "hintsPerPlayer": -1,
+      "maxAttempts": -1,
+      "turnSeconds": -1,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit"
+    },
+    {
+      "id": "duel",
+      "engine": "duel",
+      "enabled": true,
+      "icon": "🆚",
+      "title": "Dos jugadores",
+      "desc": "Cada uno esconde su número y se adivinan",
+      "digitsMin": 0,
+      "digitsMax": 0,
+      "digitsDefault": 0,
+      "maxPlayers": 0,
+      "hintsPerPlayer": -1,
+      "maxAttempts": -1,
+      "turnSeconds": -1,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit"
+    },
+    {
+      "id": "group",
+      "engine": "group",
+      "enabled": true,
+      "icon": "🎉",
+      "title": "Grupo por turnos",
+      "desc": "La máquina pone el número, todos se turnan. Gana quien lo adivine",
+      "digitsMin": 0,
+      "digitsMax": 0,
+      "digitsDefault": 0,
+      "maxPlayers": 0,
+      "hintsPerPlayer": -1,
+      "maxAttempts": -1,
+      "turnSeconds": -1,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit"
+    },
+    {
+      "id": "relampago",
+      "engine": "group",
+      "enabled": false,
+      "icon": "⚡",
+      "title": "Modo relámpago",
+      "desc": "3 cifras y solo 10 segundos por turno",
+      "digitsMin": 3,
+      "digitsMax": 3,
+      "digitsDefault": 3,
+      "maxPlayers": 0,
+      "hintsPerPlayer": -1,
+      "maxAttempts": -1,
+      "turnSeconds": 10,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit"
+    },
+    {
+      "id": "experto",
+      "engine": "solo",
+      "enabled": false,
+      "icon": "🧠",
+      "title": "Modo experto",
+      "desc": "6 cifras, sin pistas y solo 12 intentos",
+      "digitsMin": 6,
+      "digitsMax": 7,
+      "digitsDefault": 6,
+      "maxPlayers": 0,
+      "hintsPerPlayer": 0,
+      "maxAttempts": 12,
+      "turnSeconds": -1,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit"
+    }
+  ],
+  /* Sala en línea */
+  online:{
+    enabled:true,                         // permitir jugar en línea
+    tvOption:true,                        // mostrar la opción «pantalla TV»
+    codeLength:4,                         // largo del código de sala
+    codeAlphabet:'abcdefghjkmnpqrstuvwxyz23456789', // caracteres permitidos en el código
+    roomPrefix:'pf-',                     // prefijo interno del nombre de sala
+    heartbeatMs:3000,                     // cada cuánto el anfitrión reenvía el estado
+    joinRetryMs:2000,                     // cada cuánto un invitado reintenta unirse
+    joinTimeoutMs:9000,                   // tiempo antes de decir «no encuentro la sala»
+    p2pPrefix:'picasyfijas-',             // prefijo de sala (conexión directa, página web libre)
+    peerHost:'',peerPort:443,peerPath:'/',peerSecure:true, // servidor de «presentación» de PeerJS (vacío = el público gratuito)
+    joinCard:{enabled:true,icon:'📲',title:'Unirme con código',desc:'Entra a una sala desde tu celular'} // tarjeta de inicio
+  },
+  /* Jugadores */
+  players:{
+    photoUpload:true,                     // permitir que cada jugador suba su propia foto como avatar
+    photoSize:160,                        // tamaño (px) al que se reduce la foto
+    avatars:['🦊','🐼','🐯','🦁','🐸','🐵','🦄','🐙','🦉','🐧','🐢','🦖','🐳','🦋','🐝','🐰','🐨','🦈','🐲','🤖','👽','👻','🎃','🚀'],
+    nameMaxLength:12,                     // largo máximo del nombre
+    defaultName:'Jugador'                 // nombre si alguien no escribe uno
+  },
+  /* Interruptores de funciones: true = activa, false = apagada */
+  features:{
+    hints:true, notes:true, reactions:true, countdown:true,
+    stage:true,                           // escena del avatar que carga y reacciona
+    confetti:true, sounds:true, haptics:true,
+    wins:true,                            // marcador 🏆 de victorias
+    soloRecord:true,                      // récord personal en modo solo
+    legend:true,                          // leyenda F/P sobre la lista de intentos
+    howToPlay:true,                       // «¿Cómo se juega?» en el inicio
+    situationalPhrases:true               // frases según la situación
+  },
+  /* Reacciones (LISTA): cada una puede tener su sonido y su confeti. */
+  reactions:[
+    {
+      "emoji": "😂",
+      "sound": "tap",
+      "confetti": ""
+    },
+    {
+      "emoji": "👏",
+      "sound": "tap",
+      "confetti": ""
+    },
+    {
+      "emoji": "🔥",
+      "sound": "tap",
+      "confetti": ""
+    },
+    {
+      "emoji": "😱",
+      "sound": "tap",
+      "confetti": ""
+    },
+    {
+      "emoji": "🤡",
+      "sound": "tap",
+      "confetti": ""
+    },
+    {
+      "emoji": "❤️",
+      "sound": "tap",
+      "confetti": ""
+    }
+  ],
+  /* Tiempos (milisegundos) */
+  timing:{
+    stageLoadStart:350,                   // espera antes de que caiga el primer dígito
+    stageDigitStep:280,                   // pausa entre dígitos
+    countdownStep:650,                    // duración de cada número de la cuenta regresiva
+    reactFloatMs:2400,                    // vida de una reacción flotante
+    toastMs:3000,                         // duración de los avisos
+    orderToastMs:7000                     // duración del aviso «orden sorteado»
+  },
+  /* Confeti: biblioteca de PRESETS (LISTA). Se usan desde eventos, situaciones y reacciones por su id. */
+  confetti:{presets:[
+    {
+      "id": "win",
+      "name": "Victoria",
+      "colors": [
+        "#ffd24a",
+        "#3ddc97",
+        "#ff9f43",
+        "#ff4d8d",
+        "#7b4dff",
+        "#4dc3ff"
+      ],
+      "count": 220,
+      "count2": 140,
+      "delay2Ms": 700,
+      "speed": 16,
+      "gravity": 0.35,
+      "size": 1
+    },
+    {
+      "id": "draw",
+      "name": "Empate",
+      "colors": [
+        "#ffd24a",
+        "#3ddc97",
+        "#ff9f43",
+        "#ff4d8d",
+        "#7b4dff",
+        "#4dc3ff"
+      ],
+      "count": 80,
+      "count2": 0,
+      "delay2Ms": 0,
+      "speed": 16,
+      "gravity": 0.35,
+      "size": 1
+    }
+  ]},
+  /* Vibración: biblioteca de patrones (LISTA). pattern = ms vibra, pausa, vibra… */
+  haptics:{enabled:true,library:[
+    {
+      "id": "digit",
+      "pattern": [
+        12
+      ]
+    },
+    {
+      "id": "turn",
+      "pattern": [
+        80
+      ]
+    },
+    {
+      "id": "hit",
+      "pattern": [
+        30,
+        40,
+        30
+      ]
+    },
+    {
+      "id": "miss",
+      "pattern": [
+        60
+      ]
+    },
+    {
+      "id": "win",
+      "pattern": [
+        80,
+        60,
+        80,
+        60,
+        200
+      ]
+    }
+  ]},
+  /* Sonidos: biblioteca (LISTA). Cada sonido es una secuencia de notas:
+     freqs=Hz · step=segundos entre notas · dur=duración · type=onda · vol=0-1 · jitter=variación aleatoria */
+  sounds:{enabled:true,volume:1,library:[
+    {
+      "id": "tap",
+      "name": "Toque de tecla",
+      "freqs": [
+        520
+      ],
+      "step": 0,
+      "dur": 0.07,
+      "type": "triangle",
+      "vol": 0.08,
+      "jitter": 80
+    },
+    {
+      "id": "f",
+      "name": "Fija (acierto parcial)",
+      "freqs": [
+        660,
+        880
+      ],
+      "step": 0.09,
+      "dur": 0.25,
+      "type": "sine",
+      "vol": 0.14,
+      "jitter": 0
+    },
+    {
+      "id": "p",
+      "name": "Pica",
+      "freqs": [
+        330
+      ],
+      "step": 0,
+      "dur": 0.25,
+      "type": "sine",
+      "vol": 0.12,
+      "jitter": 0
+    },
+    {
+      "id": "close",
+      "name": "Casi",
+      "freqs": [
+        440,
+        466,
+        494,
+        415
+      ],
+      "step": 0.1,
+      "dur": 0.25,
+      "type": "square",
+      "vol": 0.06,
+      "jitter": 0
+    },
+    {
+      "id": "none",
+      "name": "Fallo",
+      "freqs": [
+        392,
+        370,
+        349,
+        330,
+        311,
+        277
+      ],
+      "step": 0.13,
+      "dur": 0.3,
+      "type": "sawtooth",
+      "vol": 0.06,
+      "jitter": 0
+    },
+    {
+      "id": "win",
+      "name": "Victoria",
+      "freqs": [
+        523,
+        659,
+        784,
+        1047,
+        784,
+        1047,
+        1319
+      ],
+      "step": 0.11,
+      "dur": 0.4,
+      "type": "triangle",
+      "vol": 0.16,
+      "jitter": 0
+    },
+    {
+      "id": "go",
+      "name": "Arranque",
+      "freqs": [
+        523,
+        659,
+        784
+      ],
+      "step": 0,
+      "dur": 0.5,
+      "type": "triangle",
+      "vol": 0.12,
+      "jitter": 0
+    },
+    {
+      "id": "hint",
+      "name": "Pista",
+      "freqs": [
+        784,
+        988,
+        1175
+      ],
+      "step": 0.07,
+      "dur": 0.3,
+      "type": "sine",
+      "vol": 0.1,
+      "jitter": 0
+    }
+  ]},
+  /* Eventos del juego → qué sonido/vibración/confeti se dispara (ids de las bibliotecas; vacío = nada) */
+  events:{
+    "tap": {
+      "sound": "tap",
+      "haptic": "",
+      "confetti": ""
+    },
+    "digit": {
+      "sound": "tap",
+      "haptic": "digit",
+      "confetti": ""
+    },
+    "countdownTick": {
+      "sound": "tap",
+      "haptic": "",
+      "confetti": ""
+    },
+    "countdownGo": {
+      "sound": "go",
+      "haptic": "",
+      "confetti": ""
+    },
+    "hint": {
+      "sound": "hint",
+      "haptic": "",
+      "confetti": ""
+    },
+    "yourTurn": {
+      "sound": "",
+      "haptic": "turn",
+      "confetti": ""
+    },
+    "win": {
+      "sound": "win",
+      "haptic": "win",
+      "confetti": "win"
+    },
+    "draw": {
+      "sound": "win",
+      "haptic": "win",
+      "confetti": "draw"
+    }
+  },
+  /* Situaciones (LISTA ORDENADA): cómo reacciona el avatar tras cada jugada.
+     Se revisan de arriba abajo: gana la primera cuyas condiciones se cumplan y pase la «probabilidad».
+     «base» marca las de resultado; las demás pueden usar «auto» para heredar animación/sonido/vibración/confeti de la jugada. */
+  situations:[
+    {
+      "id": "win",
+      "name": "Acierto total",
+      "enabled": true,
+      "base": true,
+      "match": "all",
+      "chance": 1,
+      "when": [
+        {
+          "field": "missing",
+          "op": "=",
+          "value": 0
+        }
+      ],
+      "phrases": [
+        "¡LO LOGRÉ! 🏆",
+        "¡Soy un genio! 😎",
+        "¡Boom! ¡Directo al blanco! 🎯",
+        "¡Fácil, fácil! 🥳",
+        "¡Inclínense ante el maestro! 👑",
+        "¿Eso era todo? 😏",
+        "¡Soy el rey de los números! 🤴",
+        "¡Tengo ojo de águila! 🦅",
+        "¡Gané, gané, gané! 🎉",
+        "¡Quién dijo miedo! 💪"
+      ],
+      "badges": [
+        "🤩",
+        "🥳",
+        "😎",
+        "🏆",
+        "👑",
+        "🎉",
+        "🤴"
+      ],
+      "anim": "a-win",
+      "sound": "",
+      "haptic": "",
+      "confetti": "",
+      "holdMs": 2800
+    },
+    {
+      "id": "first",
+      "name": "Primer intento de la partida",
+      "enabled": true,
+      "base": false,
+      "match": "all",
+      "chance": 1,
+      "when": [
+        {
+          "field": "gameAttempt",
+          "op": "=",
+          "value": 1
+        }
+      ],
+      "phrases": [
+        "¡Rompiendo el hielo! 🧊",
+        "¡Y comienza la batalla! ⚔️",
+        "¡Primer disparo al aire! 🎯",
+        "¡Que empiece la fiesta! 🎉",
+        "¡Calentando motores! 🏎️",
+        "¡Pa' qué hay tanto misterio, a probar! 🎲"
+      ],
+      "badges": [
+        "🧊",
+        "⚔️",
+        "🏎️"
+      ],
+      "anim": "auto",
+      "sound": "auto",
+      "haptic": "auto",
+      "confetti": "auto",
+      "holdMs": 2100
+    },
+    {
+      "id": "lead",
+      "name": "Nuevo líder del tablero",
+      "enabled": true,
+      "base": false,
+      "match": "all",
+      "chance": 0.7,
+      "when": [
+        {
+          "field": "leader",
+          "op": "=",
+          "value": 1
+        }
+      ],
+      "phrases": [
+        "¡Nuevo líder del tablero! 👑",
+        "¡Al podio! 🥇",
+        "¡La mejor jugada hasta ahora! 🌟",
+        "¡Les pasó por encima! 🚀",
+        "¡Ahora sí hay competencia! 😎"
+      ],
+      "badges": [
+        "👑",
+        "🥇",
+        "🌟"
+      ],
+      "anim": "auto",
+      "sound": "auto",
+      "haptic": "auto",
+      "confetti": "auto",
+      "holdMs": 2100
+    },
+    {
+      "id": "cold",
+      "name": "Racha mala (sin fijas)",
+      "enabled": true,
+      "base": false,
+      "match": "all",
+      "chance": 0.7,
+      "when": [
+        {
+          "field": "f",
+          "op": "=",
+          "value": 0
+        },
+        {
+          "field": "noFStreak",
+          "op": "≥",
+          "value": 2
+        }
+      ],
+      "phrases": [
+        "¡Racha de mala suerte! 🌧️",
+        "¡Tres seguidas sin una fija! 🥀",
+        "¿Te ayudo? Jajaja 😜",
+        "¡Necesitas un amuleto! 🍀",
+        "¡Respira, tú puedes! 🧘",
+        "¡Esto ya es un récord de mala suerte! 🏅"
+      ],
+      "badges": [
+        "🌧️",
+        "🥀",
+        "🍀",
+        "🧘"
+      ],
+      "anim": "auto",
+      "sound": "auto",
+      "haptic": "auto",
+      "confetti": "auto",
+      "holdMs": 2100
+    },
+    {
+      "id": "back",
+      "name": "Mejora su mejor jugada",
+      "enabled": true,
+      "base": false,
+      "match": "all",
+      "chance": 0.7,
+      "when": [
+        {
+          "field": "improved",
+          "op": "=",
+          "value": 1
+        },
+        {
+          "field": "isGroup",
+          "op": "=",
+          "value": 0
+        }
+      ],
+      "phrases": [
+        "¡Remontada en camino! 📈",
+        "¡Estás mejorando! 💪",
+        "¡Sube, sube, sube! 🎈",
+        "¡Eso sí es progresar! 🌱"
+      ],
+      "badges": [
+        "📈",
+        "💪",
+        "🎈"
+      ],
+      "anim": "auto",
+      "sound": "auto",
+      "haptic": "auto",
+      "confetti": "auto",
+      "holdMs": 2100
+    },
+    {
+      "id": "long",
+      "name": "Partida larga",
+      "enabled": true,
+      "base": false,
+      "match": "all",
+      "chance": 0.7,
+      "when": [
+        {
+          "field": "gameAttempt",
+          "op": "≥",
+          "value": 15
+        },
+        {
+          "field": "gameAttempt",
+          "op": "cada",
+          "value": 5
+        }
+      ],
+      "phrases": [
+        "¡Esto se está alargando! ⏳",
+        "¡Qué partida más épica! 🍿",
+        "¡Alguien tiene que ganar! 😅",
+        "¡Ya huele a desempate! 🥵"
+      ],
+      "badges": [
+        "⏳",
+        "🍿",
+        "😅"
+      ],
+      "anim": "auto",
+      "sound": "auto",
+      "haptic": "auto",
+      "confetti": "auto",
+      "holdMs": 2100
+    },
+    {
+      "id": "scramble",
+      "name": "Todos los dígitos pero revueltos",
+      "enabled": true,
+      "base": true,
+      "match": "all",
+      "chance": 1,
+      "when": [
+        {
+          "field": "f",
+          "op": "=",
+          "value": 0
+        },
+        {
+          "field": "totalMissing",
+          "op": "=",
+          "value": 0
+        }
+      ],
+      "phrases": [
+        "¡Tienes todos los dígitos, pero revueltos! 🌀",
+        "¡Están todos… en el lugar equivocado! 🤹",
+        "¡Ordénalos, ordénalos! 🧩",
+        "¡Qué mezcla tan loca! 🥣",
+        "¡Los números se bajaron del bus! 🚌"
+      ],
+      "badges": [
+        "🌀",
+        "🤹",
+        "🧩",
+        "😵‍💫"
+      ],
+      "anim": "a-spin",
+      "sound": "close",
+      "haptic": "miss",
+      "confetti": "",
+      "holdMs": 2100
+    },
+    {
+      "id": "close",
+      "name": "Casi gana",
+      "enabled": true,
+      "base": true,
+      "match": "all",
+      "chance": 1,
+      "when": [
+        {
+          "field": "missing",
+          "op": "≤",
+          "value": 1
+        },
+        {
+          "field": "f",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "phrases": [
+        "¡UY, CASI! 😱",
+        "¡A UN DÍGITO! 😬",
+        "¡Ardiendo! 🔥🔥",
+        "¡Me tienen sudando! 😰",
+        "¡Me falta el último empujón! 😤",
+        "¡Casi me da un infarto! 🫨",
+        "¡Lo tengo en la punta de la lengua! 👅",
+        "¡Por un pelito! 🤏",
+        "¡No puede ser, tan cerca! 😖"
+      ],
+      "badges": [
+        "😱",
+        "😬",
+        "😰",
+        "🥵",
+        "😖",
+        "🫨"
+      ],
+      "anim": "a-shake",
+      "sound": "close",
+      "haptic": "hit",
+      "confetti": "",
+      "holdMs": 2100
+    },
+    {
+      "id": "good",
+      "name": "Buena jugada",
+      "enabled": true,
+      "base": true,
+      "match": "any",
+      "chance": 1,
+      "when": [
+        {
+          "field": "f",
+          "op": "≥",
+          "value": 2
+        },
+        {
+          "field": "totalMissing",
+          "op": "≤",
+          "value": 1
+        }
+      ],
+      "phrases": [
+        "¡Bien, pero no! 😏",
+        "¡Calientes… pero no tanto! 🔥",
+        "Jeje, aún no lo tienes 😜",
+        "¡Ya casi, ya casi… no! 😝",
+        "Vas por buen camino… ¡o no! 🛣️",
+        "¡Huele a victoria… pero no es! 👃",
+        "Mmm, interesante 🧐",
+        "¡Eso sí fue una buena pista! 🕵️",
+        "¡Se está calentando la cosa! 🌶️",
+        "Buen intento, campeón 😎"
+      ],
+      "badges": [
+        "🔥",
+        "😏",
+        "😎",
+        "🧐",
+        "🕵️",
+        "🌶️"
+      ],
+      "anim": "a-taunt",
+      "sound": "f",
+      "haptic": "hit",
+      "confetti": "",
+      "holdMs": 2100
+    },
+    {
+      "id": "some",
+      "name": "Algo de pistas",
+      "enabled": true,
+      "base": true,
+      "match": "all",
+      "chance": 1,
+      "when": [
+        {
+          "field": "total",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "phrases": [
+        "¡Casi nada! 😏",
+        "Jejeje, no era así 😜",
+        "¡Sigue intentando! 😝",
+        "¡Qué cerca… de nada! 🤭",
+        "Eso fue… algo 🤷",
+        "Por lo menos hay una pista 😅",
+        "Tibio, tibio… 🫖",
+        "Uy, qué suerte tan pequeñita 🍀",
+        "¿Seguro que sabes jugar? 🤨"
+      ],
+      "badges": [
+        "😏",
+        "😜",
+        "🤭",
+        "🤨",
+        "🤷",
+        "😅"
+      ],
+      "anim": "a-taunt",
+      "sound": "p",
+      "haptic": "hit",
+      "confetti": "",
+      "holdMs": 2100
+    },
+    {
+      "id": "none",
+      "name": "Ni una pista",
+      "enabled": true,
+      "base": true,
+      "match": "all",
+      "chance": 1,
+      "when": [],
+      "phrases": [
+        "¡Jajaja, ni cerca! 😝",
+        "¡Ni una pista! 🤪",
+        "¡Frío, frío, congelado! 🥶",
+        "¡Sigue soñando! 😜",
+        "¡Ni de casualidad! 🙈",
+        "¡Ese número ni existe en este universo! 🪐",
+        "¡Mejor tira un dado! 🎲",
+        "Cero patatero 🥔",
+        "¿Lo dijiste con los ojos cerrados? 🙈",
+        "¡Qué desastre, qué belleza! 🤡",
+        "Jajaja, ¡gracias por la risa! 😂"
+      ],
+      "badges": [
+        "😝",
+        "🤪",
+        "🥶",
+        "🤡",
+        "🙈",
+        "😂",
+        "🤣"
+      ],
+      "anim": "a-taunt",
+      "sound": "none",
+      "haptic": "miss",
+      "confetti": "",
+      "holdMs": 2100
+    }
+  ],
+  /* Avisos (LISTA): tarjetas de texto que el administrador muestra en inicio, sala, juego o fin. */
+  notices:[
+    {
+      "enabled": false,
+      "screen": "home",
+      "icon": "📢",
+      "title": "Reglas de la casa",
+      "body": "El que pierda invita las bebidas 🍹\nSin mirar la pantalla de otros 👀"
+    }
+  ],
+  /* TODOS los textos de la interfaz. {llaves} se reemplazan por valores. */
+  texts:{
+    back:'← Atrás', exit:'Salir', cancel:'Cancelar', you:'(tú)',
+    howTitle:'¿Cómo se juega?',
+    howLines:[
+      'Hay un número secreto con dígitos que no se repiten. Haz un intento y recibes pistas:',
+      'F (fija): dígito correcto en la posición correcta.',
+      'P (pica): dígito correcto pero en otra posición.',
+      'Con 4 cifras y secreto 1234, el intento 1325 da 1 fija (el 1) y 2 picas (el 3 y el 2).'
+    ],
+    adminBtn:'⚙️ Administrar',
+    digitsLabel:'¿De cuántas cifras?', whereLabel:'¿Dónde se juega?',
+    whereLocal:'📱 Un dispositivo', whereOnline:'🌐 En línea',
+    whereLocalNote:'Todos pasan el mismo dispositivo por turnos.',
+    whereOnlineNote:'Cada persona entra con su celular usando un código de sala.',
+    onlineUnavailable:'El modo en línea necesita abrir esta página con sesión iniciada en Claude.',
+    tvLabel:'📺 Esta pantalla es solo para mirar (TV), no juega',
+    btnSolo:'¡Empezar!', btnCreate:'Crear sala', btnContinue:'Continuar',
+    profName:'Tu nombre', profNamePh:'¿Cómo te llamas?', profAvatar:'Elige tu avatar', profPhoto:'📷 O sube tu propia foto:', toastPhotoFail:'No se pudo subir la foto 😕',
+    joinTitle:'Unirme a una sala', joinCodeLabel:'Código de sala', joinBtn:'Entrar',
+    joinOnlineWarn:'Para jugar en línea abre esta página con sesión iniciada en Claude.',
+    shareBtn:'📤 Invitar amigos', copyBtn:'📋 Copiar enlace', waBtn:'💬 WhatsApp', copied:'Enlace copiado ✅', adminOn:'Modo administrador activado ⚙️',
+    shareHint:'Escanea el QR o toca «Invitar»: tus amigos entran directo a la sala',
+    shareMsg:'¡Juega Picas y Fijas conmigo! Entra aquí 👉 {url}  (código {code})',
+    lobbyCode:'Código de la sala', lobbyShare:'Los demás abren este mismo enlace y tocan «{join}»',
+    lobbyPlayers:'Jugadores ({n})', lobbyNone:'Aún no hay jugadores…',
+    lobbyAdd:'Agregar jugador', lobbyAddBtn:'➕ Agregar', lobbyStart:'¡Empezar partida!',
+    lobbyNeedDuel:'Faltan jugadores (se necesitan 2)', lobbyNeedOne:'Agrega al menos un jugador',
+    lobbyWait:'Esperando a que el anfitrión empiece la partida…',
+    setupPass:'Pasa el dispositivo a {name}', setupPassNote:'Elige tu número secreto sin que el rival mire.',
+    setupReady:'Soy {name}, ¡listo!', setupPick:'{name}, elige tu número secreto',
+    setupPickMine:'Elige tu número secreto',
+    setupDigits:'{n} cifras distintas', setupDigitsRep:'{n} cifras (pueden repetirse)',
+    setupRival:'Tu rival intentará adivinarlo.',
+    setupWaitOthers:'Los jugadores están eligiendo su número secreto…',
+    setupSaved:'¡Número guardado! 🔒', setupSavedWait:'Esperando a que tu rival elija el suyo…',
+    playSecret:'Número secreto de la máquina', turnOf:'Turno de {name}', yourTurn:'¡Es tu turno!',
+    attempts:'Intentos', noAttempts:'Todavía no hay intentos. ¡Que empiece el juego!',
+    legendF:'fija: dígito y lugar correctos', legendP:'pica: dígito correcto, lugar distinto',
+    hintBtn:'💡 Usar una pista: un dígito que NO está ({left} disponible/s)',
+    hintShown:'💡 {avatar} {name} descubrió: el {digit} NO está',
+    orderDrawn:'🎲 Orden sorteado: {order}',
+    notesHelpTitle:'¿Cómo uso las notas?',
+    notesHelpLines:[
+      'Son tu bloc de notas personal: no cambian la partida, solo te ayudan a recordar.',
+      'Toca un número una vez → ❌ «este NO está en el secreto». Otra vez → ✅ «estoy seguro de que SÍ está». Una tercera vez → sin marca.',
+      'Ejemplo (4 cifras): pruebas 1234 y sale 0 fijas y 0 picas → marcas 1, 2, 3 y 4 con ❌. Pruebas 5678 y sale 2 picas → dos de esos están, pero aún no sabes cuáles. Si después razonas que el 5 sí está, lo marcas con ✅.',
+      'Así sabes qué números ya no usar (❌) y cuáles seguro están (✅).'],
+    notesTitle:'📝 Tus notas · toca un número para marcarlo (❌ descartado, ✅ seguro)',
+    timer:'⏱️ {s} s', turnSkipped:'⏭️ Se acabó el tiempo de {name}',
+    doneTie:'¡Empate!', doneTieNote:'Los dos adivinaron en la misma ronda.',
+    doneWinSolo:'¡{name} lo logró! 🏆', doneWin:'¡{name} ganó! 🏆',
+    doneGuessed:'Adivinó el número {tries}.', doneGuessedDuel:'Adivinó el número de su rival {tries}.',
+    doneTries:'en {n} intentos', doneTries1:'en 1 intento',
+    doneNobody:'Nadie lo adivinó 😅', doneNobodyNote:'Se acabaron los intentos.',
+    doneAgain:'🔁 Jugar otra vez', doneWaitHost:'El anfitrión puede empezar otra partida.',
+    revealMine:'Número de {avatar} {name}', revealSecret:'El número era',
+    recNew:'🎖️ ¡NUEVO RÉCORD con {n} cifras! (antes {prev} intentos)',
+    recFirst:'🎖️ ¡Primer récord con {n} cifras!', recKeep:'Tu récord con {n} cifras: {best} intentos',
+    connecting:'Conectando…', connectingNote:'Buscando la sala {code}',
+    noRoom:'No encuentro la sala 😕', noRoomNote:'Revisa el código y que el anfitrión tenga la sala abierta.',
+    roomClosed:'La sala se cerró',
+    toastName:'Escribe tu nombre', toastCode:'El código tiene {n} caracteres',
+    toastNoOnline:'El modo en línea no está disponible aquí',
+    toastCreating:'Creando sala…', toastCreateFail:'No se pudo crear la sala',
+    toastJoining:'Entrando…', toastJoinFail:'No se pudo entrar a la sala',
+    stageLoading:'Cargando número', countdownGo:'¡YA!', stageLoadingBadge:'🤔'
+  }
+};
+
+/* ----------------------------------------------------------------------------
+   Plantillas de elementos nuevos: cada LISTA editable (modos, situaciones, sonidos…)
+   usa su plantilla para «➕ Agregar», para rellenar campos que falten al importar
+   y para saber qué campos mostrar en el panel. La clave es la ruta de la lista
+   (N = cualquier posición).
+   ---------------------------------------------------------------------------- */
+const TPL={
+  'modes':{id:'nuevo',engine:'group',enabled:true,icon:'🎲',title:'Modo nuevo',desc:'Describe el modo',
+    digitsMin:0,digitsMax:0,digitsDefault:0,maxPlayers:0,hintsPerPlayer:-1,maxAttempts:-1,turnSeconds:-1,
+    repeatDigits:'inherit',leadingZero:'inherit',duelLastChance:'inherit',turnOrder:'inherit',
+    f_hints:'inherit',f_notes:'inherit',f_reactions:'inherit',f_countdown:'inherit',f_stage:'inherit',f_confetti:'inherit'},
+  'situations':{id:'nueva',name:'Situación nueva',enabled:true,base:false,match:'all',chance:1,when:[],
+    phrases:['¡Frase nueva!'],badges:['✨'],anim:'auto',sound:'auto',haptic:'auto',confetti:'auto',holdMs:2100},
+  'situations.N.when':{field:'f',op:'≥',value:1},
+  'sounds.library':{id:'nuevo',name:'Sonido nuevo',freqs:[440,660],step:0.1,dur:0.25,type:'sine',vol:0.12,jitter:0},
+  'haptics.library':{id:'nuevo',pattern:[50]},
+  'confetti.presets':{id:'nuevo',name:'Confeti nuevo',colors:['#ffd24a','#ff4d8d'],count:150,count2:0,delay2Ms:0,speed:16,gravity:0.35,size:1},
+  'reactions':{emoji:'👍',sound:'tap',confetti:''},
+  'notices':{enabled:true,screen:'home',icon:'📢',title:'Aviso',body:'Escribe aquí el mensaje'}
+};
+/** Campo principal de cada lista: al importar texto suelto (una línea = un elemento) se guarda aquí. */
+const MAIN_FIELD={'modes':'title','situations':'name','sounds.library':'name','confetti.presets':'name','haptics.library':'id','reactions':'emoji','notices':'title'};
+/** Datos de la jugada que se pueden usar en las condiciones de una situación. */
+const COND_FIELDS=[['f','Fijas de la jugada'],['p','Picas de la jugada'],['total','Fijas + picas'],['n','Cifras del número'],['missing','Fijas que faltan para ganar'],['totalMissing','Cifras sin pista (cifras − fijas − picas)'],['attempt','Nº de intento de este jugador'],['gameAttempt','Nº de intento de la partida'],['noFStreak','Jugadas previas seguidas sin fijas'],['improved','Mejoró su mejor jugada (1 sí / 0 no)'],['leader','Es la mejor jugada hasta ahora (1/0)'],['isGroup','Modo grupo (1/0)'],['players','Cantidad de jugadores']];
+const COND_OPS=[['=','='],['≠','≠'],['>','>'],['≥','≥'],['<','<'],['≤','≤'],['cada','es múltiplo de']];
+const ANIMS=[['auto','(heredar de la jugada)'],['none','Sin animación'],['a-win','Salto de victoria'],['a-taunt','Burla (balanceo)'],['a-shake','Temblor'],['a-spin','Giro'],['a-bounce','Rebote']];
+const TRI=[['inherit','Heredar de reglas generales'],['yes','Sí'],['no','No']];
+const TRI_KEYS=['repeatDigits','leadingZero','duelLastChance','f_hints','f_notes','f_reactions','f_countdown','f_stage','f_confetti'];
+
+/* Etiquetas legibles para el panel (ruta → texto). «*.campo» vale para ese campo dentro de cualquier lista.
+   Lo que no esté aquí se muestra con el nombre técnico de la clave. */
+const TAB_LABELS={brand:'🏷️ Marca',theme:'🎨 Tema',rules:'📏 Reglas',modes:'🎮 Modos',online:'🌐 En línea',players:'🧑 Jugadores',features:'🧩 Funciones',reactions:'😂 Reacciones',timing:'⏱️ Tiempos',confetti:'🎊 Confeti',haptics:'📳 Vibración',sounds:'🔊 Sonidos',events:'🎬 Eventos',situations:'💬 Situaciones y frases',notices:'📢 Avisos',texts:'📝 Textos',export:'💾 Exportar/Importar'};
+const LABELS={
+  'rules.minDigits':'Cifras mínimas (1-10)','rules.maxDigits':'Cifras máximas (1-10)','rules.defaultDigits':'Cifras iniciales',
+  'rules.repeatDigits':'Permitir dígitos repetidos','rules.leadingZero':'El secreto puede empezar por 0','rules.duelLastChance':'Duelo: última oportunidad al segundo jugador',
+  'rules.hintsPerPlayer':'Pistas por jugador (0 = ninguna)','rules.maxPlayers':'Máximo de jugadores','rules.turnOrder':'Orden de turnos (modo grupo)','*.turnOrder':'Orden de turnos (grupo)','rules.maxAttempts':'Intentos máximos por jugador (0 = ilimitados)','rules.turnSeconds':'Segundos por turno (0 = sin límite)',
+  'theme.animatedBackground':'Fondo animado','theme.radius':'Redondeo de tarjetas (px)','theme.maxWidth':'Ancho máximo celular (px)','theme.maxWidthTv':'Ancho máximo TV (px)','theme.bgGlow':'Resplandor del fondo','theme.good':'Color de las fijas','theme.warn':'Color de las picas','theme.accent2':'Acento (degradado)',
+  'online.enabled':'Permitir modo en línea','online.tvOption':'Mostrar opción pantalla TV','online.codeLength':'Largo del código (3-8)','online.codeAlphabet':'Caracteres del código','online.heartbeatMs':'Reenvío de estado (ms)','online.joinRetryMs':'Reintento de unión (ms)','online.joinTimeoutMs':'Espera máxima de sala (ms)','online.joinCard':'Tarjeta «Unirme con código»',
+  'players.photoUpload':'Permitir que cada jugador suba su foto','players.photoSize':'Tamaño de la foto (px)','players.avatars':'Avatares disponibles (uno por línea)','players.nameMaxLength':'Largo máximo del nombre',
+  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación',
+  'timing.stageLoadStart':'Espera inicial de la escena (ms)','timing.stageDigitStep':'Pausa entre dígitos (ms)','timing.countdownStep':'Cada número de la cuenta regresiva (ms)','timing.reactFloatMs':'Vida de reacción flotante (ms)','timing.toastMs':'Duración de avisos (ms)','timing.orderToastMs':'Duración del aviso de orden sorteado (ms)',
+  'sounds.enabled':'Sonidos activos','sounds.volume':'Volumen general (0-2)','haptics.enabled':'Vibración activa',
+  'modes':'Modos de juego','reactions':'Reacciones','situations':'Situaciones (de arriba hacia abajo)','situations.N.when':'Condiciones','notices':'Avisos',
+  'sounds.library':'Biblioteca de sonidos','haptics.library':'Biblioteca de vibraciones','confetti.presets':'Biblioteca de confeti',
+  '*.id':'Identificador (sin espacios)','*.name':'Nombre','*.enabled':'Activo','*.icon':'Icono (emoji)','*.title':'Título','*.desc':'Descripción','*.engine':'Tipo de juego base',
+  '*.digitsMin':'Cifras mínimas (0 = heredar)','*.digitsMax':'Cifras máximas (0 = heredar)','*.digitsDefault':'Cifras iniciales (0 = heredar)','*.maxPlayers':'Máx. jugadores (0 = heredar)',
+  '*.hintsPerPlayer':'Pistas por jugador (-1 = heredar)','*.maxAttempts':'Intentos máx. (-1 = heredar, 0 = ilimitados)','*.turnSeconds':'Segundos por turno (-1 = heredar, 0 = sin límite)',
+  '*.repeatDigits':'Dígitos repetidos','*.leadingZero':'Secreto puede empezar por 0','*.duelLastChance':'Duelo: última oportunidad',
+  '*.f_hints':'Función: pistas','*.f_notes':'Función: notas','*.f_reactions':'Función: reacciones','*.f_countdown':'Función: cuenta regresiva','*.f_stage':'Función: escena del avatar','*.f_confetti':'Función: confeti',
+  'online.p2pPrefix':'Prefijo de sala (conexión directa)','online.peerHost':'Servidor de conexión (vacío = público gratuito)','online.peerPort':'Puerto del servidor','online.peerPath':'Ruta del servidor','online.peerSecure':'Servidor seguro (https)','brand.version':'Línea de versión al pie (vacía = oculta)','*.base':'Es jugada de resultado base (otras pueden heredar su efecto)','*.match':'Se cumple cuando se cumplan','*.chance':'Probabilidad (0 a 1)','*.phrases':'Frases (una por línea)','*.badges':'Expresiones / emojis (uno por línea)',
+  '*.anim':'Animación del avatar','*.sound':'Sonido','*.haptic':'Vibración','*.confetti':'Confeti','*.holdMs':'Tiempo visible (ms)','*.field':'Dato','*.op':'Comparación','*.value':'Valor',
+  '*.freqs':'Notas (Hz, separadas por coma)','*.step':'Pausa entre notas (s)','*.dur':'Duración (s)','*.type':'Onda','*.vol':'Volumen (0-1)','*.jitter':'Variación aleatoria (Hz)','*.pattern':'Patrón (ms: vibra, pausa, vibra…)',
+  '*.colors':'Colores (#rrggbb, uno por línea)','*.count':'Piezas','*.count2':'Piezas de la 2.ª ráfaga','*.delay2Ms':'Retraso 2.ª ráfaga (ms)','*.speed':'Fuerza de lanzamiento','*.gravity':'Gravedad','*.size':'Tamaño',
+  '*.emoji':'Emoji','*.screen':'Dónde se muestra','*.body':'Mensaje (una línea por párrafo)'};
+const HELP={
+  modes:'Cada modo usa un motor base (solo, duelo o grupo) y puede cambiar las reglas generales. ➕ crea uno nuevo, ⧉ duplica, ↑↓ ordena, 🗑 borra.',
+  situations:'Se evalúan de arriba hacia abajo: gana la primera cuyas condiciones se cumplan y pase la probabilidad. Con «auto» heredan sonido/animación de la jugada de resultado base.',
+  reactions:'Cada reacción puede tener sonido y confeti propios.',
+  notices:'Tarjetas de texto para anuncios, reglas de la casa, patrocinadores, etc.',
+  sounds:'Cada sonido es una secuencia de notas. Usa ▶ para escucharlo antes de guardar.',
+  confetti:'Presets de confeti. Se asignan en Eventos, Situaciones y Reacciones.',
+  events:'Qué se dispara en cada momento del juego. Usa los ids de las bibliotecas (vacío = nada).',
+  texts:'Usa {llaves} tal como están: se reemplazan por nombres, números, etc.'};
+
+/* ============================================================================
+   3. UTILIDADES
+   ============================================================================ */
+const $=s=>document.querySelector(s);
+/** Escapa texto para insertarlo de forma segura en HTML (nombres, frases, etc.). */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const rid=()=>Math.random().toString(36).slice(2,8);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clampInt=(v,lo,hi,def)=>{v=Math.round(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):def};
+/** localStorage seguro (puede fallar en algunos navegadores). */
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/** Configuración vigente = DEFAULTS + cambios guardados por el administrador. */
+let CFG=clone(DEFAULTS);
+/** Texto de la interfaz con variables: tx('turnOf',{name:'Ana'}). Devuelve texto plano (usar esc() al pintar). */
+const tx=(k,v={})=>{let s=CFG.texts[k];if(s==null)s=DEFAULTS.texts[k];if(s==null)s=k;return String(s).replace(/\{(\w+)\}/g,(m,n)=>v[n]!=null?v[n]:m)};
+const F=()=>CFG.features;
+const AVS=()=>CFG.players.avatars;
+/** Limpia un nombre: sin caracteres de control ni < >, recortado al largo permitido. */
+const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,CFG.players.nameMaxLength);
+/** ¿Se ejecuta como página web libre (sin la plataforma de Claude)? Entonces la sala usa conexión directa (P2P). */
+const STANDALONE=!(window.claude&&window.claude.use);
+/** PH: fotos de jugadores (ficha 'ph:xxxxxx' → imagen en formato data:). LIB: imágenes que sube el administrador. */
+const PH={},LIB={};
+const okData=u=>typeof u==='string'&&u.length<40000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u);
+/** Una «imagen» se guarda como texto 'img:<id>' (archivo del administrador) o 'ph:<ficha>' (foto de un jugador). */
+const isImg=a=>typeof a==='string'&&/^img:[0-9a-f]{32}$/.test(a);
+const isPh=a=>typeof a==='string'&&/^ph:[a-z0-9]{3,10}$/.test(a);
+const avOk=a=>typeof a==='string'&&a.length>0&&(a.length<=12||isImg(a));
+/** HTML de un avatar/expresión: <img> si es imagen, emoji/texto escapado si no. */
+const av=a=>isImg(a)?`<img class="im" alt="" src="${LIB[a.slice(4)]||'/_blob/'+a.slice(4)}">`:(isPh(a)?(PH[a]?`<img class="im" alt="" src="${PH[a]}">`:'🙂'):esc(a));
+/** Versión solo texto (para frases): las imágenes se muestran como 🖼️. */
+const avTxt=a=>(isImg(a)||isPh(a))?'🖼️':a;
+const color=i=>`hsl(${(i*57+20)%360} 80% 62%)`;
+
+/** Mezcla en `base` los valores de `ov` SOLO si la clave existe y el tipo coincide (evita datos basura). */
+function mergeCfg(base,ov){
+  if(!isObj(ov))return base;
+  for(const k of Object.keys(ov)){
+    if(!(k in base))continue;
+    const d=base[k],v=ov[k];
+    if(isObj(d)){if(isObj(v))mergeCfg(d,v)}
+    else if(Array.isArray(d)){if(Array.isArray(v)&&v.every(x=>d.length===0||typeof x===typeof d[0]))base[k]=v}
+    else if(typeof v===typeof d)base[k]=v;
+  }
+  return base}
+/** Devuelve solo lo que difiere de los valores de fábrica (es lo que se guarda). */
+function diffCfg(def,cur){
+  const out={};
+  for(const k of Object.keys(def)){
+    const d=def[k],c=cur?cur[k]:undefined;
+    if(isObj(d)){const s=diffCfg(d,c||{});if(Object.keys(s).length)out[k]=s}
+    else if(JSON.stringify(d)!==JSON.stringify(c))out[k]=c}
+  return out}
+/** Normaliza una lista de elementos: completa los campos que falten con la plantilla y deja los id únicos. */
+function normList(list,key){
+  const tpl=TPL[key],seen=new Set(),hasId='id' in tpl;
+  return (Array.isArray(list)?list:[]).filter(isObj).map(it=>{
+    const o=mergeCfg(clone(tpl),it);
+    if(hasId){let b=String(o.id||'item').replace(/[^\w-]/g,'')||'item',id=b,n=2;while(seen.has(id))id=b+n++;seen.add(id);o.id=id}
+    return o})}
+const strList=(a,fb)=>{a=(Array.isArray(a)?a:[]).map(String).filter(x=>x.trim());return a.length?a:fb};
+/** Corrige valores fuera de rango para que una configuración errónea no rompa el juego. */
+function sane(c){
+  const r=c.rules;
+  r.minDigits=clampInt(r.minDigits,1,10,3);r.maxDigits=clampInt(r.maxDigits,r.minDigits,10,7);
+  r.defaultDigits=clampInt(r.defaultDigits,r.minDigits,r.maxDigits,4);
+  r.maxPlayers=clampInt(r.maxPlayers,1,100,40);r.hintsPerPlayer=clampInt(r.hintsPerPlayer,0,10,1);
+  r.maxAttempts=clampInt(r.maxAttempts,0,200,0);r.turnSeconds=clampInt(r.turnSeconds,0,600,0);
+  c.players.nameMaxLength=clampInt(c.players.nameMaxLength,1,30,12);
+  c.players.photoSize=clampInt(c.players.photoSize,64,512,160);
+  c.players.avatars=c.players.avatars.map(String).filter(a=>a.trim()&&avOk(a.trim()));
+  if(c.players.avatars.length<2)c.players.avatars=DEFAULTS.players.avatars.slice();
+  const o=c.online;o.codeLength=clampInt(o.codeLength,3,8,4);
+  o.codeAlphabet=String(o.codeAlphabet).toLowerCase().replace(/[^a-z0-9]/g,'').split('').filter((x,i,a)=>a.indexOf(x)===i).join('');
+  if(o.codeAlphabet.length<4)o.codeAlphabet=DEFAULTS.online.codeAlphabet;
+  o.roomPrefix=String(o.roomPrefix).toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,16)||'pf-';
+  o.heartbeatMs=clampInt(o.heartbeatMs,500,60000,3000);o.joinRetryMs=clampInt(o.joinRetryMs,500,60000,2000);o.joinTimeoutMs=clampInt(o.joinTimeoutMs,1000,120000,9000);
+  for(const k of Object.keys(c.timing))c.timing[k]=clampInt(c.timing[k],0,60000,DEFAULTS.timing[k]);
+  c.theme.radius=clampInt(c.theme.radius,0,40,18);c.theme.maxWidth=clampInt(c.theme.maxWidth,320,1400,560);c.theme.maxWidthTv=clampInt(c.theme.maxWidthTv,400,2400,1100);
+  c.sounds.volume=Number.isFinite(Number(c.sounds.volume))?Math.min(2,Math.max(0,Number(c.sounds.volume))):1;
+  /* --- listas editables --- */
+  c.modes=normList(c.modes,'modes');
+  if(!c.modes.length)c.modes=clone(DEFAULTS.modes);
+  c.modes.forEach(m=>{
+    if(!['solo','duel','group'].includes(m.engine))m.engine='group';
+    m.digitsMin=clampInt(m.digitsMin,0,10,0);m.digitsMax=clampInt(m.digitsMax,0,10,0);m.digitsDefault=clampInt(m.digitsDefault,0,10,0);
+    if(m.digitsMin>0&&m.digitsMax>0&&m.digitsMax<m.digitsMin)m.digitsMax=m.digitsMin;
+    m.maxPlayers=clampInt(m.maxPlayers,0,100,0);m.hintsPerPlayer=clampInt(m.hintsPerPlayer,-1,10,-1);m.maxAttempts=clampInt(m.maxAttempts,-1,200,-1);m.turnSeconds=clampInt(m.turnSeconds,-1,600,-1);
+    for(const k of TRI_KEYS)if(!['inherit','yes','no'].includes(m[k]))m[k]='inherit';
+    if(!['inherit','join','random'].includes(m.turnOrder))m.turnOrder='inherit'});
+  if(!['join','random'].includes(c.rules.turnOrder))c.rules.turnOrder='join';
+  if(!c.modes.some(m=>m.enabled))c.modes[0].enabled=true;
+  if(!c.modes.some(m=>m.enabled&&['solo','duel','group'].includes(m.engine)))c.modes[0].enabled=true;
+  c.situations=normList(c.situations,'situations');
+  if(!c.situations.length)c.situations=clone(DEFAULTS.situations);
+  c.situations.forEach(s=>{
+    s.when=normList(s.when,'situations.N.when').map(w=>{
+      if(!COND_FIELDS.some(f=>f[0]===w.field))w.field='f';
+      if(!COND_OPS.some(f=>f[0]===w.op))w.op='=';
+      w.value=Number.isFinite(Number(w.value))?Number(w.value):0;return w});
+    s.phrases=strList(s.phrases,['¡Jugada!']);s.badges=strList(s.badges,['🙂']);
+    s.chance=Math.min(1,Math.max(0,Number(s.chance)||0));s.holdMs=clampInt(s.holdMs,300,20000,2100);
+    if(!['all','any'].includes(s.match))s.match='all';
+    if(!ANIMS.some(a=>a[0]===s.anim))s.anim='auto'});
+  c.sounds.library=normList(c.sounds.library,'sounds.library').map(e=>{
+    e.freqs=(Array.isArray(e.freqs)?e.freqs:[]).map(Number).filter(x=>Number.isFinite(x)&&x>20&&x<12000);if(!e.freqs.length)e.freqs=[440];
+    if(!['sine','square','sawtooth','triangle'].includes(e.type))e.type='sine';
+    e.vol=Math.min(1,Math.max(0,Number(e.vol)||0));e.step=Math.max(0,Number(e.step)||0);e.dur=Math.min(5,Math.max(0.01,Number(e.dur)||0.2));e.jitter=Math.max(0,Number(e.jitter)||0);return e});
+  c.haptics.library=normList(c.haptics.library,'haptics.library').map(h=>{h.pattern=(Array.isArray(h.pattern)?h.pattern:[]).map(Number).filter(x=>Number.isFinite(x)&&x>=0&&x<=2000).slice(0,20);if(!h.pattern.length)h.pattern=[30];return h});
+  c.confetti.presets=normList(c.confetti.presets,'confetti.presets').map(p=>{
+    p.colors=(Array.isArray(p.colors)?p.colors:[]).filter(x=>/^#[0-9a-f]{6}$/i.test(x));if(!p.colors.length)p.colors=['#ffd24a','#ff4d8d'];
+    p.count=clampInt(p.count,0,600,150);p.count2=clampInt(p.count2,0,600,0);p.delay2Ms=clampInt(p.delay2Ms,0,10000,0);
+    p.speed=Math.min(40,Math.max(2,Number(p.speed)||16));p.gravity=Math.min(2,Math.max(0.05,Number(p.gravity)||0.35));p.size=Math.min(4,Math.max(0.3,Number(p.size)||1));return p});
+  c.reactions=normList(c.reactions,'reactions').filter(x=>String(x.emoji).trim()&&String(x.emoji).length<=12);
+  if(!c.reactions.length)c.reactions=clone(DEFAULTS.reactions);
+  c.notices=normList(c.notices,'notices').map(n=>{if(!['home','lobby','play','done'].includes(n.screen))n.screen='home';return n});
+  for(const k of Object.keys(c.events))for(const f of ['sound','haptic','confetti'])c.events[k][f]=String(c.events[k][f]||'');
+  return c}
+/** Calcula CFG a partir de DEFAULTS + cambios `ov`. */
+function buildCfg(ov){const c=mergeCfg(clone(DEFAULTS),ov||{});return sane(c)}
+/** Pinta los colores/medidas del tema en las variables CSS y el título de la pestaña. */
+function applyTheme(){
+  const t=CFG.theme,s=document.documentElement.style;
+  const map={'--bg':t.bg,'--glow':t.bgGlow,'--card':t.card,'--card2':t.card2,'--tx':t.text,'--mu':t.muted,'--ac':t.accent,'--ac2':t.accent2,'--f':t.good,'--p':t.warn,'--bad':t.bad,'--b1':t.blob1,'--b2':t.blob2,'--rad':t.radius+'px','--font':t.fontFamily,'--maxw':t.maxWidth+'px','--maxwtv':t.maxWidthTv+'px'};
+  for(const k in map)s.setProperty(k,map[k]);
+  document.body.classList.toggle('static',!t.animatedBackground);
+  document.title=CFG.brand.pageTitle}
+
+/* ----- Estado de la aplicación (A) y variables globales ----- */
+let room=null,net=null,offs=[],timers=[],S=null,seenHc=0,lastTurnMine=false,toastT=0,lastJson='',lastSt=null;
+let db=null,isAdmin=false,cfgOverrides={},assetsApi=null;
+const me={id:rid()};
+const A={
+  screen:'home',      // home | mode | join | game | admin
+  mode:null,          // solo | duel | group
+  n:null,             // cifras elegidas (null = usar la configuración)
+  where:'local',      // local | online
+  tv:false,           // pantalla TV (el anfitrión no juega)
+  role:null,          // host | client
+  code:'',            // código de sala
+  H:null,             // estado del motor (solo en el anfitrión)
+  prof:{name:ls.get('pf_name')||'',av:ls.get('pf_av')||''},
+  entry:'',padMode:'guess',sidx:0,ready:false,sent:false,joinCode:'',noroom:false,
+  notes:{},recFor:null,recMsg:'',mute:false,
+  adm:null            // estado del panel de administración
+};
+/* ----- Modos y funciones por modo ----- */
+/** ¿Este valor tri-estado fuerza sí/no o hereda `base`? */
+const tri=(v,b)=>v==='yes'?true:v==='no'?false:b;
+/** Definición de un modo por su id (si no existe, el primero del mismo motor o el primero de la lista). */
+function modeDef(id){return CFG.modes.find(m=>m.id===id)||CFG.modes.find(m=>m.engine===id)||CFG.modes[0]}
+/** Reglas efectivas de un modo: reglas generales + lo que el modo sobrescribe. */
+function rulesOf(def){
+  const r=CFG.rules,pos=(v,b)=>v>0?v:b,num=(v,b)=>v>=0?v:b;
+  const o={minDigits:pos(def.digitsMin,r.minDigits),maxDigits:pos(def.digitsMax,r.maxDigits)};
+  o.maxDigits=Math.min(10,Math.max(o.maxDigits,o.minDigits));
+  o.defaultDigits=Math.min(o.maxDigits,Math.max(o.minDigits,pos(def.digitsDefault,r.defaultDigits)));
+  o.repeatDigits=tri(def.repeatDigits,r.repeatDigits);o.leadingZero=tri(def.leadingZero,r.leadingZero);o.duelLastChance=tri(def.duelLastChance,r.duelLastChance);
+  o.turnOrder=['join','random'].includes(def.turnOrder)?def.turnOrder:r.turnOrder;o.hintsPerPlayer=num(def.hintsPerPlayer,r.hintsPerPlayer);o.maxAttempts=num(def.maxAttempts,r.maxAttempts);o.turnSeconds=num(def.turnSeconds,r.turnSeconds);o.maxPlayers=pos(def.maxPlayers,r.maxPlayers);
+  return o}
+/** ¿Está activa la función `k` (hints, notes, reactions, countdown, stage, confetti) para el modo en curso? */
+function featOn(k){
+  const base=CFG.features[k],m=(A.screen==='game'&&S)?modeDef(S.mi):(A.mode?modeDef(A.mode):null);
+  return m&&('f_'+k) in m?tri(m['f_'+k],base):base}
+/** Título del modo en curso (para la cabecera). */
+const modeTitle=()=>{const m=modeDef(S.mi);return m?m.title:''};
+/** Tarjetas de aviso configuradas por el administrador para una pantalla. */
+const noticesHtml=scr=>CFG.notices.filter(n=>n.enabled&&n.screen===scr).map(n=>`<div class="card"><h2>${esc(n.icon)} ${esc(n.title)}</h2>${String(n.body).split('\n').map(l=>`<p>${esc(l)}</p>`).join('')}</div>`).join('');
+/** Cifras elegidas para el modo actual, dentro del rango que permiten sus reglas. */
+const digitsNow=()=>{const R=rulesOf(modeDef(A.mode));return A.n==null?R.defaultDigits:Math.min(R.maxDigits,Math.max(R.minDigits,A.n))};
+const onlineOk=()=>!!room&&CFG.online.enabled;
+
+/* ============================================================================
+   4. MOTOR DEL JUEGO — vive en el dispositivo anfitrión (o en el único
+   dispositivo en modo local). Los invitados solo envían intentos y reciben
+   el estado público (pub). El número secreto NUNCA viaja hasta el final.
+   ============================================================================ */
+/** Genera un número secreto de n cifras según las reglas congeladas R. */
+function newSecret(R){
+  for(;;){
+    let s='';
+    if(R.repeat){for(let i=0;i<R.n;i++)s+=Math.floor(Math.random()*10)}
+    else{const d=[0,1,2,3,4,5,6,7,8,9];for(let i=9;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}s=d.slice(0,R.n).join('')}
+    if(R.lead||s[0]!=='0')return s}}
+/** Calcula [fijas, picas] de un intento g contra el secreto sec (válido también con dígitos repetidos). */
+function score(sec,g){
+  let f=0;const cs=Array(10).fill(0),cg=Array(10).fill(0);
+  for(let i=0;i<g.length;i++){if(sec[i]===g[i])f++;cs[+sec[i]]++;cg[+g[i]]++}
+  let common=0;for(let d=0;d<10;d++)common+=Math.min(cs[d],cg[d]);
+  return[f,common-f]}
+/** ¿Es un intento válido? (largo, solo dígitos y, si no se permiten repetidos, sin repetir). */
+const validNum=(g,R)=>typeof g==='string'&&g.length===R.n&&/^\d+$/.test(g)&&(R.repeat||new Set(g).size===R.n);
+/** Un número secreto además respeta la regla del cero inicial. */
+const validSecret=(g,R)=>validNum(g,R)&&(R.lead||g[0]!=='0');
+/** Crea el estado de una sala nueva, congelando las reglas vigentes. */
+function hostInit(){
+  const def=modeDef(A.mode),r=rulesOf(def);
+  A.H={mode:def.engine,modeId:def.id,players:[],secret:null,secrets:{},turn:0,hist:[],status:'lobby',winner:null,last:false,draw:false,
+    wins:{},hints:[],hused:{},turnEnd:0,skips:0,lastSkip:-1,
+    R:{n:digitsNow(),repeat:r.repeatDigits,lead:r.leadingZero,last:r.duelLastChance,hints:r.hintsPerPlayer,order:r.turnOrder,max:r.maxPlayers,maxAtt:r.maxAttempts,turnSec:r.turnSeconds}}}
+/** Agrega o actualiza un jugador. Devuelve false si no cabe. */
+function addPlayer(p){
+  const H=A.H,x=H.players.find(q=>q.id===p.id);
+  if(x){x.n=p.n;x.a=p.a;return true}
+  if(H.mode==='solo'&&H.players.length>=1)return false;
+  if(H.mode==='duel'&&(H.players.length>=2||H.status!=='lobby'))return false;
+  if(H.players.length>=H.R.max)return false;
+  H.players.push({id:p.id,n:p.n,a:p.a});return true}
+const attemptsOf=i=>A.H.hist.filter(e=>e.i===i).length;
+/** Reinicia el reloj del turno (si hay límite de tiempo). */
+function resetTimer(){const H=A.H;H.turnEnd=H.R.turnSec>0?Date.now()+H.R.turnSec*1000:0}
+/** Pasa el turno al siguiente jugador con intentos disponibles; si nadie queda, termina sin ganador. */
+function advance(){
+  const H=A.H,P=H.players,m=H.R.maxAtt;
+  if(m>0&&P.every((_,i)=>attemptsOf(i)>=m)){H.status='done';H.winner=null;return}
+  let t=H.turn;
+  for(let k=0;k<P.length;k++){t=(t+1)%P.length;if(!m||attemptsOf(t)<m)break}
+  H.turn=t;resetTimer()}
+/** Empieza (o reinicia) la partida. En duelo pasa primero a «setup» (elegir secretos). */
+function startGame(){
+  const H=A.H;if(H.status!=='lobby'&&H.status!=='done')return;
+  if(H.mode==='duel'&&H.players.length!==2)return;if(H.players.length<1)return;
+  if(H.mode==='group'&&H.R.order==='random')for(let i=H.players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[H.players[i],H.players[j]]=[H.players[j],H.players[i]]}
+  H.hist=[];H.turn=0;H.last=false;H.draw=false;H.winner=null;H.secrets={};H.hints=[];H.hused={};
+  if(H.mode==='duel'){H.status='setup';H.secret=null}
+  else{H.secret=newSecret(H.R);H.status='play';resetTimer()}}
+/** Guarda el secreto de un jugador (duelo). Cuando ambos lo tienen, empieza el juego. */
+function setSecret(pid,s){
+  const H=A.H;
+  if(H.status!=='setup'||!validSecret(s,H.R)||!H.players.some(p=>p.id===pid)||H.secrets[pid])return;
+  H.secrets[pid]=s;
+  if(H.players.every(p=>H.secrets[p.id])){H.status='play';H.turn=0;resetTimer()}}
+/** Registra un resultado final: suma victoria al ganador. */
+function finishWinCount(){const H=A.H;if(H.status==='done'&&H.winner!=null){const w=H.players[H.winner];if(w)H.wins[w.id]=(H.wins[w.id]||0)+1}}
+/** Procesa un intento. Solo vale si es el turno de `pid` y el número es válido. */
+function doGuess(pid,g){
+  const H=A.H,R=H.R;
+  if(H.status!=='play'||!validNum(g,R))return;
+  const cur=H.players[H.turn];if(!cur||cur.id!==pid)return;
+  const sec=H.mode==='duel'?H.secrets[H.players[1-H.turn].id]:H.secret;
+  const[f,p]=score(sec,g);H.hist.push({i:H.turn,g,f,p});
+  if(H.mode==='duel'){
+    if(f===R.n){
+      if(H.turn===0&&R.last){H.last=true;H.turn=1;resetTimer()}
+      else if(H.turn===0){H.status='done';H.winner=0}
+      else{H.status='done';if(H.last)H.draw=true;else H.winner=1}}
+    else if(H.turn===1&&H.last){H.status='done';H.winner=0}
+    else advance();
+  }else{
+    if(f===R.n){H.status='done';H.winner=H.turn}else advance()}
+  finishWinCount()}
+/** Se acabó el tiempo del turno: pasa al siguiente jugador. */
+function skipTurn(){
+  const H=A.H;if(H.status!=='play')return;
+  H.skips++;H.lastSkip=H.turn;
+  if(H.mode==='duel'&&H.turn===1&&H.last){H.status='done';H.winner=0;finishWinCount()}
+  else advance()}
+/** Una pista: revela un dígito que NO está en el número que debe adivinar `pid`. */
+function doHint(pid){
+  const H=A.H;if(H.status!=='play'||(H.hused[pid]||0)>=H.R.hints)return;
+  const i=H.players.findIndex(p=>p.id===pid);if(i<0||H.turn!==i)return;
+  const sec=H.mode==='duel'?H.secrets[H.players[1-i].id]:H.secret;
+  const given=H.hints.filter(h=>H.mode==='duel'?h.i===i:true).map(h=>h.d);
+  const c=[...'0123456789'].filter(d=>!sec.includes(d)&&!given.includes(d));if(!c.length)return;
+  H.hused[pid]=(H.hused[pid]||0)+1;H.hints.push({i,d:pick(c)})}
+/** Estado PÚBLICO que se envía a todos (nunca incluye secretos hasta que termina la partida). */
+function pub(){
+  const H=A.H,R=H.R,ac=H.players.map((_,i)=>attemptsOf(i));
+  const tl=H.status==='play'&&H.turnEnd?Math.max(0,Math.ceil((H.turnEnd-Date.now())/1000)):0;
+  return{m:H.mode,mi:H.modeId,od:R.order==='random'?1:0,n:R.n,rp:R.repeat,lz:R.lead,hl:R.hints,ma:R.maxAtt,ts:R.turnSec,tl,sk:H.skips,si:H.lastSkip,
+    st:H.status,pl:H.players.map(p=>({id:p.id,n:p.n,a:p.a})),t:H.turn,
+    h:H.hist.slice(-100).map(e=>`${e.i}:${e.g}:${e.f}:${e.p}`),hc:H.hist.length,w:H.winner,dr:H.draw,
+    ss:H.players.map(p=>!!H.secrets[p.id]),ac,wn:H.players.map(p=>H.wins[p.id]||0),
+    hn:H.hints.map(h=>h.i+':'+h.d),hu:H.players.map(p=>H.hused[p.id]||0),
+    rv:H.status==='done'?(H.mode==='duel'?H.players.map(p=>H.secrets[p.id]):H.secret):null}}
+/** Convierte (y valida) el estado público recibido por red en un objeto seguro para pintar. */
+function parse(d){
+  if(d.st==='closed')return{st:'closed'};
+  const s={m:String(d.m),mi:String(d.mi||d.m).slice(0,30),od:d.od?1:0,n:+d.n,rp:!!d.rp,lz:d.lz!==false,hl:+d.hl||0,ma:+d.ma||0,ts:+d.ts||0,tl:+d.tl||0,rx:Date.now(),sk:+d.sk||0,si:+d.si,
+    st:String(d.st),t:+d.t||0,hc:+d.hc||0,w:d.w==null?null:+d.w,dr:!!d.dr,
+    pl:(d.pl||[]).slice(0,100).map(p=>({id:String(p.id).slice(0,12),n:clean(p.n),a:avOk(p.a)?p.a:'🙂'})),
+    ss:(d.ss||[]).map(Boolean),ac:(d.ac||[]).map(Number),wn:(d.wn||[]).map(Number),hu:(d.hu||[]).map(Number),rv:d.rv,
+    hn:(d.hn||[]).slice(0,100).map(x=>{const[i,dd]=String(x).split(':');return{i:+i,d:String(dd).slice(0,1)}}),h:[]};
+  s.h=(d.h||[]).map(x=>{const[i,g,f,p]=String(x).split(':');return{i:+i,g:String(g),f:+f,p:+p}});
+  if(!(s.n>=1&&s.n<=10))throw 0;return s}
+
+/* ============================================================================
+   5. RED — sala en línea. El anfitrión es la autoridad: invitados envían
+   'join','guess','secret','hint','react'; el anfitrión responde con 'state'.
+   ============================================================================ */
+/** Nombre interno de la sala según el modo de conexión. */
+const roomName=c=>(STANDALONE?CFG.online.p2pPrefix:CFG.online.roomPrefix)+c;
+/** Genera un código de sala con el largo y alfabeto configurados. */
+function genCode(){const al=CFG.online.codeAlphabet;let c='';for(let i=0;i<CFG.online.codeLength;i++)c+=al[Math.floor(Math.random()*al.length)];return c}
+/** Conecta todos los oyentes de la sala (guardando cómo desconectarlos en offs). */
+function hook(){
+  offs.push(net.on('join',m=>{if(m.sameTab||A.role!=='host')return;const d=m.data;
+    if(!d||typeof d.pid!=='string'||d.pid.length>12)return;
+    if(isPh(d.a)&&okData(d.ph)&&!PH[d.a])PH[d.a]=d.ph;
+    addPlayer({id:d.pid,n:clean(d.n)||CFG.players.defaultName,a:(avOk(d.a)||isPh(d.a))?d.a:'🙂'});sync();sendPhotos()}));
+  offs.push(net.on('photos',m=>{if(A.role!=='client')return;const d=m.data;
+    if(d&&typeof d==='object'){for(const k of Object.keys(d).slice(0,100))if(isPh(k)&&okData(d[k]))PH[k]=d[k];render()}}));
+  offs.push(net.on('cfg',m=>{if(A.role!=='client'||!STANDALONE)return;const d=m.data;if(!d||typeof d!=='object')return;
+    if(d.lib&&typeof d.lib==='object')for(const k of Object.keys(d.lib).slice(0,60))if(/^[0-9a-f]{32}$/.test(k)&&okData(d.lib[k]))LIB[k]=d.lib[k];
+    if(d.ov&&typeof d.ov==='object'){A.hostCfg=true;applyOverrides(d.ov,true)}}));
+  offs.push(net.on('secret',m=>{if(m.sameTab||A.role!=='host')return;const d=m.data;if(!d)return;setSecret(String(d.pid),d.s);sync()}));
+  offs.push(net.on('guess',m=>{if(m.sameTab||A.role!=='host')return;const d=m.data;if(!d)return;doGuess(String(d.pid),d.g);sync()}));
+  offs.push(net.on('hint',m=>{if(m.sameTab||A.role!=='host')return;const d=m.data;if(!d)return;doHint(String(d.pid));sync()}));
+  offs.push(net.on('react',m=>{if(m.sameTab)return;const d=m.data;if(d&&typeof d.e==='string'&&d.e.length<=12){floatReact(d.e,avOk(d.a)?d.a:'');reactFx(d.e)}}));
+  offs.push(net.on('state',m=>{if(m.sameTab||A.role!=='client')return;try{onState(parse(m.data))}catch(e){}}));
+  offs.push(net.onPeers(ch=>{if(A.role==='host'&&ch.joined.length)setTimeout(()=>{bcast();sendCfg();sendPhotos()},300)}))}
+/** Anfitrión: envía a los invitados las fotos de los jugadores (se mandan aparte para no repetirlas en cada estado). */
+function sendPhotos(){
+  if(!net||!A.H)return;const o={};
+  A.H.players.forEach(p=>{if(isPh(p.a)&&PH[p.a])o[p.a]=PH[p.a]});
+  if(Object.keys(o).length)net.emit('photos',o).catch(()=>{})}
+/** Anfitrión (página libre): envía su configuración (textos, frases, reglas visuales) para que todos vean lo mismo. */
+function sendCfg(){
+  if(!STANDALONE||!net||!A.H)return;
+  const ov=diffCfg(DEFAULTS,CFG),lib={};
+  (JSON.stringify(ov).match(/img:[0-9a-f]{32}/g)||[]).forEach(t=>{const id=t.slice(4);if(LIB[id])lib[id]=LIB[id]});
+  net.emit('cfg',{ov,lib}).catch(()=>{})}
+function bcast(){if(net&&A.H)net.emit('state',pub()).catch(()=>{})}
+/** Anfitrión: refresca su propia vista, avisa saltos de turno, difunde el estado y repinta. */
+function sync(){const prev=S;S=parse(pub());noteSkip(prev,S);bcast();render()}
+/** Muestra un aviso cuando se salta un turno por tiempo agotado. */
+function noteSkip(prev,next){if(prev&&next&&next.sk>prev.sk&&next.pl[next.si])toast(tx('turnSkipped',{name:next.pl[next.si].n}))}
+/** Invitado: recibe un estado nuevo (ignora repetidos). */
+function onState(s){
+  if(s.st==='closed'){toast(tx('roomClosed'));leave();return}
+  const j=JSON.stringify(s,(k,v)=>k==='rx'||k==='tl'?undefined:v);if(j===lastJson){if(S)S.tl=s.tl,S.rx=s.rx;return}lastJson=j;
+  if(s.st!=='setup')A.sent=false;
+  noteSkip(S,s);S=s;A.noroom=false;
+  const mine=s.st==='play'&&s.pl[s.t]&&s.pl[s.t].id===me.id;
+  if(mine&&!lastTurnMine)fire('yourTurn');
+  lastTurnMine=mine;render()}
+/** Sale de la sala/partida y vuelve al inicio. */
+function leave(){
+  if(net&&A.role==='host'){try{net.emit('state',{st:'closed'})}catch(e){}}
+  offs.forEach(f=>{try{f()}catch(e){}});offs=[];timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];
+  if(net){try{net.leave()}catch(e){}}net=null;A.role=null;A.H=null;S=null;lastJson='';lastSt=null;stageTok++;$('#stage').classList.remove('on');A.entry='';A.sent=false;
+  if(A.hostCfg){A.hostCfg=false;applyOverrides(localOv(),false)}
+  A.screen='home';render()}
+/** Temporizadores: anfitrión (latido + reloj de turno) o invitado (reintentos de unión). */
+function startTimers(){
+  if(A.role==='host'){
+    if(net)timers.push(setInterval(bcast,CFG.online.heartbeatMs));
+    timers.push(setInterval(()=>{const H=A.H;if(H&&H.status==='play'&&H.R.turnSec>0&&H.turnEnd&&Date.now()>=H.turnEnd){skipTurn();sync()}},1000))}
+  else{
+    timers.push(setInterval(()=>{if(!S||!S.pl.some(p=>p.id===me.id))sendJoin()},CFG.online.joinRetryMs));
+    timers.push(setTimeout(()=>{if(!S){A.noroom=true;render()}},CFG.online.joinTimeoutMs))}}
+function sendJoin(){
+  if(!net)return;const d={pid:me.id,n:clean(A.prof.name)||CFG.players.defaultName,a:A.prof.av};
+  if(isPh(d.a)&&PH[d.a])d.ph=PH[d.a];
+  net.emit('join',d).catch(()=>{})}
+/** Configuración guardada en este dispositivo (para volver a ella al salir de la sala de otro anfitrión). */
+function localOv(){try{return JSON.parse(ls.get('pf_cfg')||'{}')||{}}catch(e){return{}}}
+/** Sala punto a punto (WebRTC con PeerJS): jugar por enlace, sin cuentas ni servidor propio.
+ *  Tiene la MISMA interfaz que la capacidad «room» de la plataforma (emit / on / onPeers / leave),
+ *  así el resto del juego no se entera de la diferencia. Los invitados solo hablan con el anfitrión. */
+function p2pJoin(name,isHost){
+  return new Promise((resolve,reject)=>{
+    if(!window.peerjs)return reject(new Error('sin PeerJS'));
+    const O=CFG.online,opt={debug:0};
+    if(O.peerHost){opt.host=O.peerHost;opt.port=+O.peerPort;opt.path=O.peerPath||'/';opt.secure=!!O.peerSecure}
+    const hs={},pcs=[],conns=new Map();let peer,hostConn=null,done=false,closed=false;
+    const fail=e=>{if(done)return;done=true;try{peer&&peer.destroy()}catch(x){}reject(e)};
+    const ok=()=>{if(done)return;done=true;resolve(net)};
+    const dispatch=(t,d)=>(hs[t]||[]).slice().forEach(f=>{try{f({data:d,sameTab:false})}catch(e){}});
+    const net={
+      emit(t,d){return new Promise((res,rej)=>{
+        if(isHost){conns.forEach(c=>{try{if(c.open)c.send({t,d})}catch(e){}});return res()}
+        if(hostConn&&hostConn.open){try{hostConn.send({t,d});res()}catch(e){rej(e)}}else rej(new Error('sin conexión'))})},
+      on(t,f){(hs[t]=hs[t]||[]).push(f);return()=>{hs[t]=(hs[t]||[]).filter(x=>x!==f)}},
+      onPeers(f){pcs.push(f);return()=>{const i=pcs.indexOf(f);if(i>=0)pcs.splice(i,1)}},
+      leave(){closed=true;try{peer&&peer.destroy()}catch(e){}}};
+    try{peer=isHost?new peerjs.Peer(name,opt):new peerjs.Peer(opt)}catch(e){return fail(e)}
+    peer.on('error',e=>fail(e));
+    setTimeout(()=>fail(new Error('tiempo agotado')),12000);
+    peer.on('disconnected',()=>{if(!closed)try{peer.reconnect()}catch(e){}});
+    if(isHost){
+      peer.on('open',ok);
+      peer.on('connection',c=>{
+        if(conns.size>=100){try{c.close()}catch(e){}return}
+        c.on('open',()=>{conns.set(c.peer,c);pcs.slice().forEach(f=>{try{f({joined:[c.peer],left:[]})}catch(e){}})});
+        c.on('data',msg=>{
+          if(!msg||typeof msg.t!=='string')return;dispatch(msg.t,msg.d);
+          if(msg.t==='react')conns.forEach((o,id)=>{if(id!==c.peer&&o.open)try{o.send(msg)}catch(e){}})});
+        const gone=()=>{if(conns.get(c.peer)===c)conns.delete(c.peer)};c.on('close',gone);c.on('error',gone)})}
+    else{
+      const connect=()=>{
+        const c=peer.connect(name,{reliable:true});hostConn=c;
+        c.on('open',ok);
+        c.on('data',msg=>{if(msg&&typeof msg.t==='string')dispatch(msg.t,msg.d)});
+        c.on('close',()=>{if(!closed&&hostConn===c)setTimeout(()=>{if(!closed)connect()},2000)});
+        c.on('error',()=>{})};
+      peer.on('open',()=>{if(!hostConn)connect()})}})}
+/** Imagen elegida por el usuario → texto data: pequeño (cabe en un mensaje y en el dispositivo). */
+async function fileToData(blob,max,jpegOnly){
+  const url=URL.createObjectURL(blob);
+  try{
+    const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    for(const sz of [max,Math.round(max*.7),Math.round(max*.5)]){
+      const w0=im.naturalWidth||sz,h0=im.naturalHeight||sz,r=Math.min(1,sz/Math.max(w0,h0)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(w0*r));c.height=Math.max(1,Math.round(h0*r));
+      const x=c.getContext('2d');
+      if(jpegOnly){const m=Math.min(w0,h0);c.width=c.height=sz;x.drawImage(im,(w0-m)/2,(h0-m)/2,m,m,0,0,sz,sz)}
+      else x.drawImage(im,0,0,c.width,c.height);
+      const keepAlpha=!jpegOnly&&/png|svg|gif|webp/.test(blob.type);
+      let u=c.toDataURL(keepAlpha?'image/png':'image/jpeg',.8);
+      if(!okData(u))u=c.toDataURL('image/jpeg',.7);
+      if(okData(u))return u}
+    throw new Error('imagen muy grande')}
+  finally{URL.revokeObjectURL(url)}}
+/** Sustituto local de la capacidad «assets» (página libre): guarda las imágenes del administrador en este dispositivo. */
+const localAssets={async upload(blob){
+  const u=await fileToData(blob,128,false),id=Array.from({length:32},()=>'0123456789abcdef'[Math.random()*16|0]).join('');
+  LIB[id]=u;ls.set('pf_lib',JSON.stringify(LIB));return{id,url:u}}};
+
+/* ============================================================================
+   6. EFECTOS — sonido, vibración, confeti, escena del avatar, reacciones.
+   Todo lee de CFG, así que se puede ajustar o apagar desde el panel.
+   ============================================================================ */
+let AC=null;
+/** Reproduce una nota con WebAudio (silencioso si el navegador no lo permite). */
+function tone(f,t,d,type,vol){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  const st=AC.currentTime+t,v=vol*CFG.sounds.volume;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(v,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+d);o.connect(g);g.connect(AC.destination);o.start(st);o.stop(st+d+.05)}catch(e){}}
+/** Toca una definición de sonido de la biblioteca (también se usa para «▶ probar» en el panel). */
+function playDef(e){e.freqs.forEach((f,i)=>tone(f+(e.jitter?Math.random()*e.jitter:0),i*e.step,e.dur,e.type,e.vol))}
+/** Reproduce el sonido con id `id` de CFG.sounds.library (vacío o inexistente = nada). */
+function sfx(id){
+  if(!id||id==='auto'||A.mute||!F().sounds||!CFG.sounds.enabled)return;
+  const e=CFG.sounds.library.find(x=>x.id===id);if(e)playDef(e)}
+/** Vibra el dispositivo con un número o patrón (si está permitido). */
+function vibrate(p){try{if(F().haptics&&CFG.haptics.enabled&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+/** Vibra con el patrón de la biblioteca con id `id`. */
+function hap(id){if(!id||id==='auto')return;const h=CFG.haptics.library.find(x=>x.id===id);if(h)vibrate(h.pattern)}
+/** Lanza el preset de confeti con id `id` (y su segunda ráfaga si la tiene). */
+function burst(id){
+  if(!id||id==='auto'||!featOn('confetti'))return;
+  const p=CFG.confetti.presets.find(x=>x.id===id);if(!p)return;
+  confettiRun(p,p.count);if(p.count2>0)setTimeout(()=>confettiRun(p,p.count2),p.delay2Ms)}
+/** Dispara un evento del juego (CFG.events[name]): sonido + vibración + confeti. */
+function fire(name){const ev=CFG.events[name];if(!ev)return;sfx(ev.sound);hap(ev.haptic);burst(ev.confetti)}
+/** Lluvia de confeti en un canvas a pantalla completa según un preset. */
+function confettiRun(p,n){
+  const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const ps=Array.from({length:n},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*p.speed,vy:-Math.random()*p.speed-4,w:(6+Math.random()*8)*p.size,h:(4+Math.random()*6)*p.size,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:pick(p.colors)}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);t++;let alive=0;
+    for(const q of ps){q.vy+=p.gravity;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;if(q.y<innerHeight+20)alive++;
+      x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.globalAlpha=Math.max(0,1-t/260);x.fillRect(-q.w/2,-q.h/2,q.w,q.h);x.restore()}
+    if(alive&&t<260)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+/** Compara a (dato de la jugada) con b según el operador de una condición. */
+function cmp(a,op,b){
+  switch(op){case '=':return a===b;case '≠':return a!==b;case '>':return a>b;case '≥':return a>=b;case '<':return a<b;case '≤':return a<=b;case 'cada':return b>0&&a%b===0}
+  return false}
+/** Datos de la jugada `e` disponibles para las condiciones de las situaciones (ver COND_FIELDS). */
+function condVals(e){
+  const n=S.n,prev=S.h.slice(0,-1),mine=prev.filter(x=>x.i===e.i),sc=x=>x.f*10+x.p,pool=S.m==='duel'?mine:prev;
+  let streak=0;for(let k=mine.length-1;k>=0&&mine[k].f===0;k--)streak++;
+  return{f:e.f,p:e.p,total:e.f+e.p,n,missing:n-e.f,totalMissing:n-e.f-e.p,attempt:mine.length+1,gameAttempt:S.hc,noFStreak:streak,
+    improved:mine.length&&e.f>Math.max(...mine.map(x=>x.f))?1:0,
+    leader:e.f>0&&pool.length&&pool.every(x=>sc(e)>sc(x))?1:0,isGroup:S.m==='group'?1:0,players:S.pl.length}}
+/** Decide qué situación se aplica a la jugada `e` y resuelve sus efectos (los «auto» se heredan de la jugada base). */
+function resolveFx(e){
+  const vals=condVals(e),list=CFG.situations.filter(s=>s.enabled&&(s.base||F().situationalPhrases));
+  const ok=s=>{const w=s.when;if(!w.length)return true;const t=c=>cmp(vals[c.field],c.op,c.value);return s.match==='any'?w.some(t):w.every(t)};
+  let hit=null;
+  for(const s of list){if(ok(s)&&(s.chance>=1||Math.random()<s.chance)){hit=s;break}}
+  const base=list.find(s=>s.base&&ok(s))||null;
+  if(!hit)hit=base||list[list.length-1]||null;
+  const get=k=>!hit?'':(hit[k]==='auto'?(base?base[k]:(k==='anim'?'none':'')):hit[k]);
+  return{hit,anim:get('anim')||'none',sound:get('sound'),haptic:get('haptic'),confetti:get('confetti')}}
+let stageTok=0,stageEnd=0,stageHide=0;
+/** Muestra la escena: el avatar «carga» el número y luego reacciona. Devuelve los ms hasta el resultado. */
+function showStage(e){
+  const T=CFG.timing,tok=++stageTok,pl=S.pl[e.i]||{a:'🙂',n:'?'},st=$('#stage');clearTimeout(stageHide);
+  const fx=resolveFx(e),hit=fx.hit,digs=[...String(e.g)];
+  st.innerHTML=`<div class="sbox"><div class="sname">${esc(pl.n)}</div><div class="sav load"><span class="ava">${av(pl.a)}</span><span class="badge">${esc(tx('stageLoadingBadge'))}</span></div><div class="bub">${esc(tx('stageLoading'))}<span class="dots"></span></div><div class="sslots">${digs.map(()=>'<i></i>').join('')}</div><div class="sres"></div></div>`;
+  st.classList.add('on');
+  const slots=st.querySelectorAll('.sslots i');
+  digs.forEach((d,k)=>setTimeout(()=>{if(tok!==stageTok)return;slots[k].textContent=d;slots[k].classList.add('in');fire('digit')},T.stageLoadStart+k*T.stageDigitStep));
+  const t=T.stageLoadStart+digs.length*T.stageDigitStep+300;
+  setTimeout(()=>{if(tok!==stageTok)return;
+    st.querySelector('.sav').className='sav '+(fx.anim==='none'?'':fx.anim);
+    if(hit){st.querySelector('.badge').innerHTML=av(pick(hit.badges));
+      const b=st.querySelector('.bub');b.textContent=pick(hit.phrases);b.style.animation='none';void b.offsetWidth;b.style.animation=''}
+    st.querySelector('.sres').innerHTML=`<span class="pill f">${e.f} F</span><span class="pill p" style="animation-delay:.15s">${e.p} P</span>`;
+    sfx(fx.sound);hap(fx.haptic);burst(fx.confetti)},t);
+  stageHide=setTimeout(()=>{if(tok===stageTok)st.classList.remove('on')},t+(hit?hit.holdMs:2100));
+  return t}
+/** Se llama cuando llega una jugada nueva. */
+function fxGuess(){
+  const e=S.h[S.h.length-1];if(!e)return;
+  if(featOn('stage')){stageEnd=showStage(e);return}
+  const fx=resolveFx(e);sfx(fx.sound);hap(fx.haptic);burst(fx.confetti)}
+/** Se llama cuando termina la partida: evento «win» o «draw» (tras la escena). */
+function fxWin(){const d=stageEnd;stageEnd=0;setTimeout(()=>fire(S&&S.dr?'draw':'win'),d)}
+/** Cuenta regresiva «3, 2, 1, ¡YA!» al empezar (el último texto es CFG.texts.countdownGo). */
+function countdown(){
+  const el=$('#cd'),step=CFG.timing.countdownStep;
+  ['3','2','1','GO!'].forEach((t,k)=>setTimeout(()=>{el.textContent=t==='GO!'?tx('countdownGo'):t;el.className='';void el.offsetWidth;el.className='on';fire(k<3?'countdownTick':'countdownGo')},k*step));
+  setTimeout(()=>{el.className='';el.textContent=''},4*step+200)}
+/** Hace flotar un emoji (reacción) por la pantalla. */
+function floatReact(e,a){const d=document.createElement('div');d.className='fl';d.innerHTML=(a?av(a):'')+esc(e);d.style.left=(6+Math.random()*80)+'%';document.body.appendChild(d);setTimeout(()=>d.remove(),CFG.timing.reactFloatMs)}
+/** Efectos propios de una reacción (sonido y confeti configurados en CFG.reactions). */
+function reactFx(e){const r=CFG.reactions.find(x=>x.emoji===e);if(r){sfx(r.sound);burst(r.confetti)}}
+let rxT=0;
+/** Envía una reacción a todos (y la muestra localmente). */
+function sendReact(e){
+  const t=Date.now();if(t-rxT<350)return;rxT=t;
+  const pl=A.where==='local'?S.pl[S.t]:S.pl.find(p=>p.id===me.id),a=pl?pl.a:'';
+  floatReact(e,a);reactFx(e);if(net)net.emit('react',{e,a}).catch(()=>{})}
+/** Aviso breve en la parte inferior. */
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms||CFG.timing.toastMs)}
+
+/* ============================================================================
+   7. VISTAS — cada función devuelve el HTML de una pantalla. Todo texto del
+   usuario o de la configuración pasa por esc() antes de insertarse.
+   ============================================================================ */
+/** Formulario de nombre + avatar. */
+/** Reduce la foto a un cuadrado pequeño (ahorra espacio), la sube y la deja como avatar elegido. */
+async function uploadPhoto(file){
+  if(!file||!assetsApi)return;
+  try{
+    if(STANDALONE){const u=await fileToData(file,Math.min(CFG.players.photoSize,112),true),t='ph:'+rid();
+      PH[t]=u;ls.set('pf_ph',JSON.stringify({t,u}));A.prof.av=t;const pn=$('#pname');if(pn)A.prof.name=pn.value;render();return}
+    const bmp=await createImageBitmap(file),sz=CFG.players.photoSize,c=document.createElement('canvas');c.width=c.height=sz;
+    const m=Math.min(bmp.width,bmp.height),x=c.getContext('2d');x.drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,sz,sz);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+    const r=await assetsApi.upload(blob,{type:'image/jpeg'});
+    if(!/^[0-9a-f]{32}$/.test(r.id))throw 0;
+    A.prof.av='img:'+r.id;const pn=$('#pname');if(pn)A.prof.name=pn.value;render()}
+  catch(e){toast(tx('toastPhotoFail'))}}
+function vProfile(){return `<label>${esc(tx('profName'))}</label><input type="text" id="pname" maxlength="${CFG.players.nameMaxLength}" autocomplete="off" placeholder="${esc(tx('profNamePh'))}" value="${esc(A.prof.name)}">
+<label>${esc(tx('profAvatar'))}</label><div class="avs">${(((isImg(A.prof.av)||(isPh(A.prof.av)&&PH[A.prof.av]))&&!AVS().includes(A.prof.av))?[A.prof.av,...AVS()]:AVS()).map(a=>`<button class="avb ${a===A.prof.av?'on':''}" data-act="av" data-v="${esc(a)}">${av(a)}</button>`).join('')}</div>
+${CFG.players.photoUpload&&assetsApi?`<label class="note" style="margin-top:8px;display:block">${esc(tx('profPhoto'))} <input type="file" id="pphoto" accept="image/*"></label>`:''}`}
+/** Pantalla de inicio. */
+function vHome(){
+  const B=CFG.brand,J=CFG.online.joinCard;
+  const card=(icon,title,desc,act,v)=>`<button class="big" data-act="${act}" ${v?`data-v="${esc(v)}"`:''}><span class="ic">${esc(icon)}</span><span><b>${esc(title)}</b><small>${esc(desc)}</small></span></button>`;
+  let h=`<h1>${esc(B.title)} <span>${esc(B.titleAccent)}</span></h1><p class="sub">${esc(B.tagline)}</p>`;
+  for(const m of CFG.modes)if(m.enabled)h+=card(m.icon,m.title,m.desc,'pick',m.id);
+  if(J.enabled&&CFG.online.enabled)h+=card(J.icon,J.title,J.desc,'joinscreen');
+  h+=noticesHtml('home');
+  if(F().howToPlay)h+=`<details><summary>${esc(tx('howTitle'))}</summary>${CFG.texts.howLines.map(l=>`<p>${esc(l)}</p>`).join('')}</details>`;
+  if(isAdmin)h+=`<button class="ghost" data-act="admin" style="width:100%;margin-top:14px">${esc(tx('adminBtn'))}</button>`;
+  if(B.version)h+=`<p class="ver">${esc(B.version)}</p>`;
+  return h}
+/** Pantalla de configuración de la partida (cifras, dónde, perfil). */
+function vMode(){
+  const def=modeDef(A.mode),solo=def.engine==='solo',online=A.where==='online',R=rulesOf(def),n=digitsNow();
+  return `<div class="top"><button class="ghost" data-act="home">${esc(tx('back'))}</button><b>${esc(def.title)}</b></div>
+<div class="card"><label style="text-align:center">${esc(tx('digitsLabel'))}</label>
+<div class="stepper"><button data-act="nm" ${n<=R.minDigits?'disabled':''}>−</button><b>${n}</b><button data-act="np" ${n>=R.maxDigits?'disabled':''}>+</button></div></div>
+${solo?'':`<div class="card"><label style="margin-top:0">${esc(tx('whereLabel'))}</label>
+<div class="seg"><button data-act="where" data-v="local" class="${online?'':'on'}">${esc(tx('whereLocal'))}</button>
+<button data-act="where" data-v="online" class="${online?'on':''}" ${onlineOk()?'':'disabled'}>${esc(tx('whereOnline'))}</button></div>
+<p class="note">${esc(online?tx('whereOnlineNote'):tx('whereLocalNote'))}</p>
+${onlineOk()?'':`<p class="warn">${esc(tx('onlineUnavailable'))}</p>`}
+${online&&CFG.online.tvOption?`<label class="chk"><input type="checkbox" id="tv" ${A.tv?'checked':''}> ${esc(tx('tvLabel'))}</label>`:''}</div>`}
+${(solo||(online&&!A.tv))?`<div class="card">${vProfile()}</div>`:''}
+<button class="big pri" data-act="go" style="justify-content:center">${esc(solo?tx('btnSolo'):online?tx('btnCreate'):tx('btnContinue'))}</button>`}
+/** Pantalla «Unirme con código». */
+function vJoin(){return `<div class="top"><button class="ghost" data-act="home">${esc(tx('back'))}</button><b>${esc(tx('joinTitle'))}</b></div>
+<div class="card"><label style="margin-top:0">${esc(tx('joinCodeLabel'))}</label><input type="text" id="jcode" maxlength="${CFG.online.codeLength}" autocapitalize="characters" autocomplete="off" placeholder="${'ABCDEFGH'.slice(0,CFG.online.codeLength)}" value="${esc(A.joinCode)}" style="text-transform:uppercase;font-size:28px;letter-spacing:8px;text-align:center"></div>
+<div class="card">${vProfile()}</div>
+${onlineOk()?'':`<p class="warn">${esc(tx('joinOnlineWarn'))}</p>`}
+<button class="big pri" data-act="joingo" style="justify-content:center" ${onlineOk()?'':'disabled'}>${esc(tx('joinBtn'))}</button>`}
+/** Cabecera de partida: modo, cifras, sala, silencio y salir. */
+function head(){return `<div class="top"><span>${esc(modeTitle())} · <b>${S.n}</b></span>${A.where==='online'?`<span>🔑 <b>${esc(A.code.toUpperCase())}</b></span>`:''}<span><button class="mute" data-act="mute">${A.mute?'🔇':'🔊'}</button> <button class="ghost" data-act="exit" style="padding:6px 12px">${esc(tx('exit'))}</button></span></div>`}
+/** Fichas de jugadores (con intentos y victorias). */
+function chips(withDel){return `<div class="plist">${S.pl.map((p,i)=>{const act=S.st==='play'&&S.t===i;return `<span class="chip ${act?'act':''}"><span class="a">${av(p.a)}</span><span>${esc(p.n)}${p.id===me.id&&A.where==='online'?' '+esc(tx('you')):''}${S.ac[i]!=null&&S.st!=='lobby'?` <small>· ${S.ac[i]}</small>`:''}${F().wins&&S.wn&&S.wn[i]?` <small>🏆${S.wn[i]}</small>`:''}</span>${withDel?`<button data-act="delp" data-v="${i}">✕</button>`:''}</span>`}).join('')||`<span class="note">${esc(tx('lobbyNone'))}</span>`}</div>`}
+/** Enlace de invitación a la sala (la página libre entiende «#CÓDIGO» y abre directo la pantalla de unirse). */
+const shareUrl=()=>location.href.split('#')[0]+'#'+A.code.toUpperCase();
+const shareMsg=()=>tx('shareMsg',{url:shareUrl(),code:A.code.toUpperCase()});
+/** Código QR del enlace como imagen (vacío si falla). */
+function qrUrl(u){try{const q=qrcode(0,'M');q.addData(u);q.make();return q.createDataURL(6,2)}catch(e){return''}}
+/** Copia texto al portapapeles (con alternativa para navegadores sin permiso). */
+function copyText(t){
+  const ok=()=>toast(tx('copied'));
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{window.prompt('',t)});
+  else window.prompt('',t)}
+/** Sala de espera. */
+function vLobby(){
+  const host=A.role==='host',online=A.where==='online',need=S.m==='duel'?2:1,ok=S.pl.length>=need&&(S.m!=='duel'||S.pl.length===2);
+  let h=head()+noticesHtml('lobby');
+  if(online)h+=`<div class="card"><p class="note" style="text-align:center;margin:0">${esc(tx('lobbyCode'))}</p><div class="code">${esc(A.code.toUpperCase())}</div><p class="note" style="text-align:center;margin:0">${esc(tx('lobbyShare',{join:CFG.online.joinCard.title}))}</p></div>`;
+  if(online&&host&&STANDALONE){const url=shareUrl();
+    h+=`<div class="card" style="text-align:center"><img class="qr" alt="QR" src="${qrUrl(url)}"><p class="note" style="margin:6px 0">${esc(tx('shareHint'))}</p>
+<button class="big pri" data-act="share" style="justify-content:center">${esc(tx('shareBtn'))}</button>
+<div class="row2" style="margin-top:8px"><button data-act="wa">${esc(tx('waBtn'))}</button><button data-act="copylink">${esc(tx('copyBtn'))}</button></div></div>`}
+  h+=`<div class="card"><h2>${esc(tx('lobbyPlayers',{n:S.pl.length}))}</h2>${chips(host&&!online)}`;
+  if(host&&!online&&(S.m==='group'||(S.m==='duel'&&S.pl.length<2)))h+=`<h2 style="margin-top:16px">${esc(tx('lobbyAdd'))}</h2>${vProfile()}<button class="big" data-act="addp" style="justify-content:center">${esc(tx('lobbyAddBtn'))}</button>`;
+  h+='</div>';
+  if(host)h+=`<button class="big pri" data-act="start" style="justify-content:center" ${ok?'':'disabled'}>${esc(ok?tx('lobbyStart'):(S.m==='duel'?tx('lobbyNeedDuel'):tx('lobbyNeedOne')))}</button>`;
+  else h+=`<div class="card note" style="text-align:center">${esc(tx('lobbyWait'))}</div>`;
+  return h}
+/** Teclado numérico con casillas. `masked` oculta los dígitos (para elegir secreto). */
+function padHtml(masked){
+  const n=S.n,e=A.entry,secret=A.padMode==='secret';
+  const dis=d=>e.length>=n||(!S.rp&&e.includes(d))||(secret&&!S.lz&&e.length===0&&d==='0');
+  return `<div class="slots">${Array.from({length:n},(_,i)=>`<i class="${i===e.length?'cur':''}">${i<e.length?(masked?'●':e[i]):''}</i>`).join('')}</div>
+<div class="keys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-act="key" data-v="${d}" ${dis(String(d))?'disabled':''}>${d}</button>`).join('')}
+<button class="bk" data-act="back">⌫</button><button data-act="key" data-v="0" ${dis('0')?'disabled':''}>0</button><button class="ok" data-act="ok" ${e.length===n?'':'disabled'}>✔</button></div>`}
+const digitsNote=()=>esc(tx(S.rp?'setupDigitsRep':'setupDigits',{n:S.n}));
+/** Duelo: elegir el número secreto de cada jugador. */
+function vSetup(){
+  let h=head();const online=A.where==='online';
+  if(!online){
+    const p=S.pl[A.sidx];if(!p)return h;
+    if(!A.ready)return h+`<div class="card win"><span class="a">${av(p.a)}</span><h2>${esc(tx('setupPass',{name:p.n}))}</h2><p class="note">${esc(tx('setupPassNote'))}</p><button class="big pri" data-act="ready" style="justify-content:center">${esc(tx('setupReady',{name:p.n}))}</button></div>`;
+    A.padMode='secret';
+    return h+`<div class="card"><div class="turn"><span class="a">${av(p.a)}</span> ${esc(tx('setupPick',{name:p.n}))}</div><p class="note" style="text-align:center">${digitsNote()}</p>${padHtml(true)}</div>`}
+  const idx=S.pl.findIndex(p=>p.id===me.id);
+  if(idx<0||(A.role==='host'&&A.tv))return h+`<div class="card">${chips()}<p class="note" style="text-align:center">${esc(tx('setupWaitOthers'))}</p></div>`;
+  if(S.ss[idx]||A.sent)return h+`<div class="card win"><h2>${esc(tx('setupSaved'))}</h2><p class="note">${esc(tx('setupSavedWait'))}</p></div>`;
+  A.padMode='secret';
+  return h+`<div class="card"><div class="turn">${esc(tx('setupPickMine'))}</div><p class="note" style="text-align:center">${digitsNote()}. ${esc(tx('setupRival'))}</p>${padHtml(true)}</div>`}
+/** ¿Puede este dispositivo enviar un intento ahora? */
+function canGuess(){if(S.st!=='play')return false;if(A.where==='local')return true;if(A.role==='host'&&A.tv)return false;return !!S.pl[S.t]&&S.pl[S.t].id===me.id}
+/** Lista de intentos (el más reciente arriba) con leyenda opcional. */
+function board(){
+  const fresh=S.hc>seenHc,rows=S.h.slice().reverse();
+  return `${F().legend?`<div class="legend"><span class="pill f">F</span> ${esc(tx('legendF'))} · <span class="pill p">P</span> ${esc(tx('legendP'))}</div>`:''}
+<div class="hist">${rows.map((e,k)=>{const p=S.pl[e.i]||{a:'🙂',n:'?'};return `<div class="h ${fresh&&k===0?'new':''} ${e.f===S.n?'hit':''}" style="--c:${color(e.i)}"><span class="a">${av(p.a)}</span><span class="nm">${esc(p.n)}</span><span class="g">${[...e.g].map((c,j)=>`<b style="--d:${j*90}ms">${esc(c)}</b>`).join('')}</span><span class="pill f">${e.f}F</span><span class="pill p">${e.p}P</span></div>`}).join('')||`<p class="note" style="text-align:center">${esc(tx('noAttempts'))}</p>`}</div>`}
+/** Casillas del número (oculto «?» o revelado). */
+function secretBoxes(rev){return `<div class="secret ${rev?'rev':''}">${Array.from({length:S.n},(_,i)=>`<i>${rev?esc(rev[i]):'?'}</i>`).join('')}</div>`}
+/** Barra de reacciones. */
+function reactBar(){return featOn('reactions')?`<div class="react">${CFG.reactions.map(r=>`<button data-act="react" data-v="${esc(r.emoji)}">${esc(r.emoji)}</button>`).join('')}</div>`:''}
+/** Notas personales 0-9 (❌/✅). */
+function vNotes(){return `<div class="notes"><p class="legend" style="margin:0 0 6px">${esc(tx('notesTitle'))}</p><details id="nhelp" class="nhelp" ${A.nhOpen?'open':''}><summary>💡 ${esc(tx('notesHelpTitle'))}</summary>${CFG.texts.notesHelpLines.map(l=>`<p>${esc(l)}</p>`).join('')}</details><div>${[...'0123456789'].map(d=>{const v=A.notes[d]||0;return `<button class="n${v}" data-act="note" data-v="${d}">${d}${['','❌','✅'][v]}</button>`}).join('')}</div></div>`}
+/** Pistas descubiertas. */
+function vHints(){return S.hn&&S.hn.length?`<div class="hints">${S.hn.map(h=>{const p=S.pl[h.i]||{a:'🙂',n:'?'};return `<span>${esc(tx('hintShown',{avatar:avTxt(p.a),name:p.n,digit:h.d}))}</span>`}).join('')}</div>`:''}
+/** Segundos que quedan del turno (calculado con la hora local desde el último estado). */
+function timeLeft(){return Math.max(0,S.tl-Math.floor((Date.now()-S.rx)/1000))}
+/** Pantalla de juego. */
+function vPlay(){
+  const cur=S.pl[S.t];if(!cur)return '';
+  const can=canGuess(),mineOnline=A.where==='online'&&cur.id===me.id&&!(A.role==='host'&&A.tv);
+  let left=`<div class="card">${S.m!=='duel'?`<p class="note" style="text-align:center;margin:0">${esc(tx('playSecret'))}</p>${secretBoxes()}`:''}
+<div class="turn ${mineOnline?'mine':''}"><span class="a">${av(cur.a)}</span> ${esc(mineOnline?tx('yourTurn'):tx('turnOf',{name:cur.n}))}</div>
+${S.ts>0?`<div class="tmr ${timeLeft()<=5?'low':''}" id="tm">${esc(tx('timer',{s:timeLeft()}))}</div>`:''}${chips()}</div>`;
+  const gi=A.where==='local'?S.t:S.pl.findIndex(p=>p.id===me.id),leftHints=S.hl-(S.hu[gi]||0);
+  if(can){A.padMode='guess';left+=`<div class="card">${padHtml(false)}${featOn('hints')&&leftHints>0?`<button class="ghost hintb" data-act="hint">${esc(tx('hintBtn',{left:leftHints}))}</button>`:''}</div>`}
+  if(featOn('hints'))left+=vHints();
+  if(featOn('notes')&&!(A.role==='host'&&A.tv))left+=`<div class="card" style="padding:10px 14px">${vNotes()}</div>`;
+  return head()+noticesHtml('play')+`<div class="cols"><div>${left}</div><div class="card"><h2>${esc(tx('attempts'))}</h2>${board()}</div></div>${reactBar()}`}
+/** Récord personal en modo solo (se guarda en este dispositivo). */
+function recHtml(){
+  if(!F().soloRecord||S.m!=='solo'||S.w==null)return'';
+  const k='pf_best'+S.n,n=S.ac[0];
+  if(A.recFor!==S.hc){A.recFor=S.hc;const b=+ls.get(k)||0;
+    if(!b||n<b){ls.set(k,String(n));A.recMsg=b?tx('recNew',{n:S.n,prev:b}):tx('recFirst',{n:S.n})}else A.recMsg=tx('recKeep',{n:S.n,best:b})}
+  return `<p style="color:var(--ac);font-weight:700">${esc(A.recMsg)}</p>`}
+/** Pantalla de fin de partida. */
+function vDone(){
+  const w=S.w!=null?S.pl[S.w]:null;let t,rv='';
+  if(S.dr)t=`<span class="a">🤝</span><h2>${esc(tx('doneTie'))}</h2><p>${esc(tx('doneTieNote'))}</p>`;
+  else if(w){const n=S.ac[S.w],tries=tx(n===1?'doneTries1':'doneTries',{n});
+    t=`<span class="a">${av(w.a)}</span><h2>${esc(tx(S.m==='solo'?'doneWinSolo':'doneWin',{name:w.n}))}</h2><p>${esc(tx(S.m==='duel'?'doneGuessedDuel':'doneGuessed',{tries}))}</p>`}
+  else t=`<span class="a">🫥</span><h2>${esc(tx('doneNobody'))}</h2><p>${esc(tx('doneNobodyNote'))}</p>`;
+  if(S.m==='duel'&&Array.isArray(S.rv))rv=S.pl.map((p,i)=>`<p class="note" style="text-align:center;margin:8px 0 0">${esc(tx('revealMine',{avatar:avTxt(p.a),name:p.n}))}</p>${secretBoxes(String(S.rv[i]))}`).join('');
+  else if(typeof S.rv==='string')rv=`<p class="note" style="text-align:center;margin:8px 0 0">${esc(tx('revealSecret'))}</p>${secretBoxes(S.rv)}`;
+  const host=A.role==='host';
+  return head()+noticesHtml('done')+`<div class="cols"><div><div class="card win">${t}${rv}${recHtml()}</div>
+${host?`<button class="big pri" data-act="again" style="justify-content:center">${esc(tx('doneAgain'))}</button>`:`<p class="note" style="text-align:center">${esc(tx('doneWaitHost'))}</p>`}
+<button class="big" data-act="exit" style="justify-content:center">${esc(tx('exit'))}</button></div>
+<div class="card"><h2>${esc(tx('attempts'))}</h2>${board()}</div></div>${reactBar()}`}
+/** Elige la vista según el estado de la partida. */
+function vGame(){
+  if(!S)return `<div class="card win"><h2>${esc(A.noroom?tx('noRoom'):tx('connecting'))}</h2><p class="note">${esc(A.noroom?tx('noRoomNote'):tx('connectingNote',{code:A.code.toUpperCase()}))}</p><button class="ghost" data-act="exit">${esc(tx('cancel'))}</button></div>`;
+  switch(S.st){case 'lobby':return vLobby();case 'setup':return vSetup();case 'play':return vPlay();case 'done':return vDone()}
+  return ''}
+/** Pinta la pantalla actual y dispara los efectos de las transiciones. */
+function render(){
+  document.body.classList.toggle('tv',A.screen==='game'&&A.role==='host'&&A.tv);
+  const a=A.screen;
+  const h=a==='home'?vHome():a==='mode'?vMode():a==='join'?vJoin():a==='admin'?vAdmin():vGame();
+  const fresh=!!S&&S.hc>seenHc&&A.screen==='game';
+  $('#app').innerHTML=h;
+  if(S&&A.screen==='game'){
+    seenHc=S.hc;
+    if(fresh)fxGuess();
+    if(S.st==='done'&&lastSt!=='done')fxWin();
+    if(S.st==='play'&&lastSt!=='play'&&S.hc===0){A.notes={};A.recFor=null;if(featOn('countdown'))countdown();
+      if(S.od&&S.m==='group'&&S.pl.length>1&&tx('orderDrawn'))toast(tx('orderDrawn',{order:S.pl.map(p=>avTxt(p.a)+' '+p.n).join(' → ')}),CFG.timing.orderToastMs)}
+    lastSt=S.st}
+  const pn=$('#pname');if(pn)pn.oninput=()=>A.prof.name=pn.value;
+  const nh=$('#nhelp');if(nh)nh.ontoggle=()=>{A.nhOpen=nh.open};
+  const pf=$('#pphoto');if(pf)pf.onchange=()=>uploadPhoto(pf.files[0]);
+  const jc=$('#jcode');if(jc)jc.oninput=()=>{A.joinCode=jc.value.toLowerCase().replace(/[^a-z0-9]/g,'')};
+  if(a==='admin')bindAdmin()}
+/** Reloj del turno: actualiza solo el texto, sin repintar toda la pantalla. */
+setInterval(()=>{const el=$('#tm');if(el&&S&&S.st==='play'){const s=timeLeft();el.textContent=tx('timer',{s});el.classList.toggle('low',s<=5)}},250);
+
+/* ============================================================================
+   8. ADMINISTRACIÓN — el panel se genera SOLO a partir de DEFAULTS: cada
+   texto, número, interruptor, color y lista se vuelve un campo editable.
+   Quién es administrador: cualquier persona con rol Editor o Propietario
+   de esta página (la plataforma lo decide; el código solo pregunta).
+   Dónde se guarda: documento «config/main» de la base de datos de la página,
+   con regla de escritura solo para administradores.
+   ============================================================================ */
+const WAVES=['sine','square','sawtooth','triangle'];
+/** Opciones fijas de los campos tipo lista desplegable (por nombre de campo). */
+const STATIC_OPTS={
+  engine:[['solo','Solo (1 jugador contra la máquina)'],['duel','Duelo (2 jugadores, cada uno con su secreto)'],['group','Grupo (número de la máquina, por turnos)']],
+  anim:ANIMS,field:COND_FIELDS,op:COND_OPS,match:[['all','Todas las condiciones'],['any','Alguna condición']],
+  screen:[['home','Inicio'],['lobby','Sala de espera'],['play','Durante el juego'],['done','Fin de partida']],type:WAVES.map(w=>[w,w])};
+/** Convierte una ruta con posiciones ('situations.3.when') en la clave de plantilla ('situations.N.when'). */
+const normPath=p=>p.replace(/\.\d+(?=\.|$)/g,'.N');
+/** Lee/escribe un valor dentro de un objeto siguiendo una ruta 'a.b.c' (las listas usan su posición como clave). */
+function getPath(o,path){return path.split('.').reduce((x,k)=>x==null?x:x[k],o)}
+function setPath(o,path,val){const ks=path.split('.');const last=ks.pop();const t=ks.reduce((x,k)=>x[k],o);t[last]=val}
+const admLabel=(p,k)=>LABELS[normPath(p)]||LABELS['*.'+k]||k;
+/** Opciones de un campo de texto que en realidad es una elección (null = campo de texto libre). */
+function optsFor(k,p){
+  if(k==='turnOrder')return[...(p.startsWith('modes')?[['inherit','Heredar de Reglas']]:[]),['join','Por orden de llegada'],['random','Al azar en cada partida']];
+  if(TRI_KEYS.includes(k))return TRI;
+  if(STATIC_OPTS[k])return STATIC_OPTS[k];
+  const W=A.adm.W,sit=p.startsWith('situations');
+  const lib=arr=>[['','(ninguno)'],...(sit?[['auto','(heredar de la jugada)']]:[]),...arr.map(x=>[x.id,x.id+(x.name?' · '+x.name:'')])];
+  if(k==='sound')return lib(W.sounds.library);
+  if(k==='haptic')return lib(W.haptics.library);
+  if(k==='confetti')return lib(W.confetti.presets);
+  return null}
+/** Un campo editable de la configuración, según el tipo de su valor de fábrica. */
+function admField(p,k,d,v,label){
+  let h='<div class="fld">';
+  const val=v==null?'':v;
+  if(typeof d==='boolean')h+=`<label class="chk" style="margin:0"><input type="checkbox" data-p="${p}" data-t="b" ${v?'checked':''}> ${esc(label)}</label>`;
+  else if(typeof d==='number')h+=`<label>${esc(label)}</label><input type="number" step="any" data-p="${p}" data-t="n" value="${esc(val)}">`;
+  else if(typeof d==='string'){
+    const o=optsFor(k,p);
+    if(o){const opts=o.some(x=>x[0]===val)?o:[...o,[val,val+' (no existe)']];
+      h+=`<label>${esc(label)}</label><select data-p="${p}" data-t="s">${opts.map(x=>`<option value="${esc(x[0])}" ${x[0]===val?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
+    else if(/^#[0-9a-f]{6}$/i.test(d))h+=`<label>${esc(label)}</label><input type="color" data-p="${p}" data-t="s" value="${esc(val)}">`;
+    else if(d.length>70||/\n/.test(d)||k==='body')h+=`<label>${esc(label)}</label><textarea data-p="${p}" data-t="s">${esc(val)}</textarea>`;
+    else h+=`<label>${esc(label)}</label><input type="text" data-p="${p}" data-t="s" value="${esc(val)}">`}
+  else if(Array.isArray(d)){
+    const arr=Array.isArray(v)?v:[];
+    if((d.length&&typeof d[0]==='number')||k==='freqs'||k==='pattern')h+=`<label>${esc(label)}</label><input type="text" data-p="${p}" data-t="ln" value="${esc(arr.join(', '))}">`;
+    else h+=`<label>${esc(label)} <span class="note">(uno por línea)</span></label><textarea data-p="${p}" data-t="ls">${esc(arr.join('\n'))}</textarea>
+<label class="note" style="margin:2px 0 0">📁 Importar desde archivo .txt / .csv / .json (se agregan al final): <input type="file" accept=".txt,.csv,.json,text/plain" data-filelist="${p}"></label>`;
+    if(/(avatars|badges)$/.test(p)){
+      const imgs=arr.filter(isImg);
+      if(imgs.length)h+=`<div class="thumbs">${imgs.map(x=>`<span class="th">${av(x)}<button data-act="imgdel" data-v="${p}|${x}" title="Quitar">✕</button></span>`).join('')}</div>`;
+      h+=assetsApi?`<label class="note" style="margin:2px 0 0">🖼️ Subir imágenes (png, jpg, gif, webp, svg): <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple data-fileimg="${p}"></label>`:`<p class="note">🖼️ Para subir imágenes hace falta abrir el juego con rol de editor.</p>`}}
+  return h+'</div>'}
+/** Título de un elemento de lista en su cabecera plegable. */
+function admItemTitle(n,it,i){
+  if(n.endsWith('.when')){const f=COND_FIELDS.find(x=>x[0]===it.field);return `${f?f[1]:it.field} ${it.op} ${it.value}`}
+  if(n==='haptics.library')return `${it.id} [${(it.pattern||[]).join(', ')}]`;
+  if(n==='reactions')return `${it.emoji}  ·  sonido: ${it.sound||'—'}`;
+  return `${it.icon?it.icon+' ':''}${it.title||it.name||it.id||('#'+(i+1))}${it.enabled===false?'  (desactivado)':''}`}
+/** Editor de una LISTA: elementos plegables con ↑ ↓ duplicar, ▶ probar y borrar, + agregar + importar/exportar. */
+function admCollection(p,list,label){
+  const n=normPath(p),open=A.adm.open,canPlay=n==='sounds.library'||n==='confetti.presets';
+  const items=list.map((it,i)=>{const key=p+'.'+i;
+    return `<details class="item" data-k="${key}" ${open.has(key)?'open':''}><summary><span class="ttl">${esc(admItemTitle(n,it,i))}</span><span class="ctl">
+<button data-act="colup" data-v="${p}|${i}" ${i===0?'disabled':''}>↑</button><button data-act="coldown" data-v="${p}|${i}" ${i===list.length-1?'disabled':''}>↓</button><button data-act="coldup" data-v="${p}|${i}">⧉</button>${canPlay?`<button data-act="admplay" data-v="${p}|${i}">▶</button>`:''}<button data-act="coldel" data-v="${p}|${i}">🗑</button></span></summary><div class="itembody">${admFields(TPL[n],it,key)}</div></details>`}).join('');
+  return `<h4>${esc(label)} (${list.length})</h4>${items||'<p class="note">Lista vacía.</p>'}
+<button data-act="coladd" data-v="${p}">➕ Agregar</button>
+<details class="imp"><summary>📥 Importar / 📤 Exportar este listado</summary>
+<p class="note">Pega JSON (lista de elementos) o texto suelto (una línea = un elemento nuevo), o carga un archivo. Los campos que falten se completan solos.</p>
+<textarea data-imp="${p}" style="min-height:90px"></textarea>
+<div class="row2"><button data-act="colimp" data-v="${p}">Agregar al listado</button><button data-act="colexp" data-v="${p}">Mostrar listado actual como texto</button></div>
+<label class="note">📁 Archivo: <input type="file" accept=".txt,.csv,.json,text/plain" data-filecol="${p}"></label></details>`}
+/** Genera los campos de un nodo de configuración (recursivo). */
+function admFields(def,cur,path){
+  let h='';
+  for(const k of Object.keys(def)){
+    const p=path?path+'.'+k:k,d=def[k],v=cur?cur[k]:undefined,label=admLabel(p,k);
+    if(Array.isArray(d)&&TPL[normPath(p)]){h+=admCollection(p,Array.isArray(v)?v:[],label);continue}
+    if(isObj(d)){h+=`<h4>${esc(label)}</h4>${admFields(d,v||{},p)}`;continue}
+    h+=admField(p,k,d,v,label)}
+  return h}
+/** Pantalla del panel. */
+function vAdmin(){
+  if(!isAdmin)return `<div class="card"><p>Solo los administradores pueden entrar aquí.</p><button data-act="admhome">${esc(tx('back'))}</button></div>`;
+  const ad=A.adm,tab=ad.tab;
+  let body='';
+  if(tab==='export'){
+    body=`<h4>Exportar todo</h4><p class="note">Copia este texto para guardar una copia de seguridad o pasarla a otra instalación. Solo contiene lo que cambiaste.</p><textarea id="expbox" readonly style="min-height:160px">${esc(JSON.stringify(diffCfg(DEFAULTS,ad.W),null,1))}</textarea>
+<h4>Importar todo</h4><p class="note">Pega una configuración exportada (o carga el archivo) y pulsa «Cargar». Luego revisa y guarda.</p><textarea id="impbox" style="min-height:120px"></textarea>
+<label class="note">📁 Archivo .json: <input type="file" accept=".json,.txt,application/json" data-filefull="1"></label><button data-act="admimport" style="margin-top:8px">Cargar</button>`}
+  else{
+    const d=DEFAULTS[tab],c=ad.W[tab];
+    body=(HELP[tab]?`<p class="note">${esc(HELP[tab])}</p>`:'')+(Array.isArray(d)?admFields({[tab]:d},{[tab]:c},''):admFields(d,c,tab))}
+  return `<div class="top"><button class="ghost" data-act="admhome">← Volver al juego</button><b>⚙️ Administración</b></div>
+<p class="note">Los cambios guardados se aplican a todos los jugadores. Puedes usar «Probar solo aquí» para verlos antes en este dispositivo.</p>
+<div class="tabs">${[...Object.keys(DEFAULTS),'export'].map(k=>`<button class="${k===tab?'on':''}" data-act="admtab" data-v="${k}">${esc(TAB_LABELS[k]||k)}</button>`).join('')}</div>
+<div class="card adm" id="admform">${body}</div>
+<div class="admbar"><button class="pri" data-act="admsave">💾 Guardar y aplicar a todos</button><button data-act="admtest">👁️ Probar solo aquí</button><button class="ghost" data-act="admreset">↩️ Valores de fábrica</button></div>
+<p id="admmsg" class="${ad.err?'errmsg':'okmsg'}">${esc(ad.msg||'')}</p>`}
+/** Quita tildes y caracteres raros para formar un identificador. */
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'item';
+/** Crea un elemento nuevo de la lista `key` usando su plantilla y una línea de texto como campo principal. */
+function mainItem(key,line){const it=clone(TPL[key]),f=MAIN_FIELD[key];if(f)it[f]=line;if('id' in it&&f!=='id')it.id=slug(line);return it}
+/** Interpreta texto pegado o de un archivo: JSON (lista, elemento suelto o {items:[…]}) o líneas sueltas. */
+function admParseImport(text,key){
+  text=String(text||'').trim();if(!text)return[];
+  try{const j=JSON.parse(text);const arr=Array.isArray(j)?j:(isObj(j)?(Array.isArray(j.items)?j.items:[j]):null);
+    if(arr)return arr.map(x=>isObj(x)?x:mainItem(key,String(x)))}catch(e){}
+  return text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).flatMap(l=>key==='reactions'?l.split(/\s+/).map(x=>mainItem(key,x)):[mainItem(key,l)])}
+/** Interpreta texto para una lista simple de textos (frases, emojis, avatares…). */
+function admParseLines(text,p){
+  text=String(text||'').trim();if(!text)return[];
+  try{const j=JSON.parse(text);if(Array.isArray(j))return j.map(String).map(x=>x.trim()).filter(Boolean)}catch(e){}
+  const emojiList=/(badges|avatars)$/.test(p);
+  return(emojiList&&!/\n/.test(text)?text.split(/[\s,;]+/):text.split(/\r?\n/)).map(x=>x.trim()).filter(Boolean)}
+/** Normaliza la copia de trabajo tras importar (completa campos, ids únicos, rangos). */
+const admNormalize=()=>{A.adm.W=buildCfg(diffCfg(DEFAULTS,A.adm.W))};
+function admImportCol(p,text){
+  const key=normPath(p),items=admParseImport(text,key);
+  if(!items.length)return admMsg('No encontré nada que importar.',true);
+  const arr=getPath(A.adm.W,p);arr.push(...items.slice(0,200));admNormalize();render();admMsg(`📥 ${Math.min(items.length,200)} elemento(s) agregado(s). Revisa y guarda.`)}
+function admImportList(p,text){
+  const items=admParseLines(text,p);if(!items.length)return admMsg('No encontré nada que importar.',true);
+  const arr=getPath(A.adm.W,p);for(const x of items.slice(0,500))if(!arr.includes(x))arr.push(x);
+  admNormalize();render();admMsg(`📥 ${items.length} línea(s) importada(s). Revisa y guarda.`)}
+/** Lee un archivo de texto elegido por el administrador y entrega su contenido a `fn`. */
+function readFileText(file,fn){if(!file)return;const r=new FileReader();r.onload=()=>fn(String(r.result||''));r.onerror=()=>admMsg('No se pudo leer el archivo.',true);r.readAsText(file)}
+/** Sube imágenes y las agrega a una lista de avatares/expresiones como 'img:<id>'. */
+async function admUploadImgs(p,files){
+  if(!assetsApi||!files.length)return;
+  const arr=getPath(A.adm.W,p);let n=0;
+  for(const f of files.slice(0,20)){
+    try{const r=await assetsApi.upload(f);if(/^[0-9a-f]{32}$/.test(r.id)&&!arr.includes('img:'+r.id)){arr.push('img:'+r.id);n++}}
+    catch(e){admMsg('No se pudo subir «'+f.name+'»'+(e&&e.message?': '+e.message:'.'),true)}}
+  if(n){admNormalize();render();admMsg('🖼️ '+n+' imagen(es) subida(s). Revisa y guarda.')}}
+/** Conecta los campos del panel con la copia de trabajo (ad.W) sin repintar mientras se escribe. */
+function bindAdmin(){
+  const f=$('#admform');if(!f)return;
+  const handler=e=>{
+    const el=e.target;
+    if(el.type==='file'){
+      if(e.type!=='change')return;
+      if(el.dataset.filelist)readFileText(el.files[0],t=>admImportList(el.dataset.filelist,t));
+      else if(el.dataset.filecol)readFileText(el.files[0],t=>admImportCol(el.dataset.filecol,t));
+      else if(el.dataset.fileimg)admUploadImgs(el.dataset.fileimg,[...el.files]);
+      else if(el.dataset.filefull)readFileText(el.files[0],t=>{const b=$('#impbox');if(b)b.value=t});
+      return}
+    const p=el.dataset&&el.dataset.p;if(!p)return;
+    let v;
+    switch(el.dataset.t){
+      case 'b':v=el.checked;break;
+      case 'n':v=Number(el.value);if(!Number.isFinite(v))return;break;
+      case 'ls':v=el.value.split('\n').map(x=>x.trim()).filter(Boolean);break;
+      case 'ln':v=el.value.split(',').map(x=>Number(x.trim())).filter(Number.isFinite);break;
+      default:v=el.value}
+    setPath(A.adm.W,p,v);A.adm.msg='';const m=$('#admmsg');if(m)m.textContent=''};
+  f.addEventListener('input',handler);f.addEventListener('change',handler);
+  /* recuerda qué elementos plegables están abiertos al repintar */
+  f.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){if(e.target.open)A.adm.open.add(k);else A.adm.open.delete(k)}},true)}
+function admMsg(t,err){A.adm.msg=t;A.adm.err=!!err;const m=$('#admmsg');if(m){m.textContent=t;m.className=err?'errmsg':'okmsg'}}
+/** Aplica una configuración (cambios sobre DEFAULTS) a esta sesión. */
+function applyOverrides(ov,rerender){
+  cfgOverrides=ov||{};CFG=buildCfg(cfgOverrides);applyTheme();
+  if(!A.touchedN)A.n=null;
+  if(rerender&&A.screen!=='admin')render()}
+/** Guarda los cambios en la base de datos para todos los jugadores. */
+async function admSave(){
+  const ov=diffCfg(DEFAULTS,A.adm.W);
+  if(!db&&STANDALONE){ls.set('pf_cfg',JSON.stringify(ov));applyOverrides(ov,false);A.adm.W=clone(CFG);return admMsg('✅ Guardado en este dispositivo. Se aplica a las salas que tú crees. Usa Exportar para llevarlo a otro dispositivo.')}
+  if(!db)return admMsg('No hay conexión con la base de datos. Usa Exportar para guardar una copia.',true);
+  try{await db.doc('config/main').set({json:JSON.stringify(ov),ts:Date.now()});ls.set('pf_cfg',JSON.stringify(ov));applyOverrides(ov,false);A.adm.W=clone(CFG);admMsg('✅ Guardado y aplicado a todos.')}
+  catch(e){admMsg('No se pudo guardar (¿tienes rol de editor?).',true)}}
+/** Deja abierto un elemento de lista y todos los elementos que lo contienen. */
+function admOpen(key){const ks=key.split('.');let acc='';ks.forEach((k,i)=>{acc=i?acc+'.'+k:k;if(/^\d+$/.test(k))A.adm.open.add(acc)})}
+/** Olvida los elementos abiertos de una lista (sus posiciones cambiaron al borrar o reordenar). */
+function admForget(p){A.adm.open=new Set([...A.adm.open].filter(k=>!k.startsWith(p+'.')))}
+/** Operaciones sobre listas del panel: v = 'ruta|posición'. */
+function admColOp(op,v){
+  const[p,iStr]=String(v).split('|'),i=+iStr,arr=getPath(A.adm.W,p),n=normPath(p);
+  if(!Array.isArray(arr))return;
+  if(op==='add'){const t=clone(TPL[normPath(v)]);if('id' in t)t.id=t.id+rid().slice(0,3);arr.push(t);admOpen(p+'.'+(arr.length-1))}
+  else if(op==='del'){arr.splice(i,1);admForget(p)}
+  else if(op==='up'&&i>0){[arr[i-1],arr[i]]=[arr[i],arr[i-1]];admForget(p)}
+  else if(op==='down'&&i<arr.length-1){[arr[i+1],arr[i]]=[arr[i],arr[i+1]];admForget(p)}
+  else if(op==='dup'){const t=clone(arr[i]);if('id' in t)t.id=t.id+rid().slice(0,3);arr.splice(i+1,0,t);admForget(p);admOpen(p+'.'+(i+1))}
+  else if(op==='play'){const it=arr[i];if(n==='sounds.library'){const t=buildCfg(diffCfg(DEFAULTS,A.adm.W)).sounds.library.find(x=>x.id===it.id);if(t)playDef(t)}
+    else if(n==='confetti.presets'){const t=buildCfg(diffCfg(DEFAULTS,A.adm.W)).confetti.presets.find(x=>x.id===it.id);if(t){confettiRun(t,t.count);if(t.count2>0)setTimeout(()=>confettiRun(t,t.count2),t.delay2Ms)}}
+    return}
+  render()}
+
+/* ============================================================================
+   9. ACCIONES Y ARRANQUE
+   ============================================================================ */
+/** Valida el perfil y lo recuerda en este dispositivo. */
+function myProfile(){
+  const n=clean(A.prof.name);if(!n){toast(tx('toastName'));return null}
+  if(!A.prof.av)A.prof.av=AVS()[0];
+  ls.set('pf_name',n);ls.set('pf_av',A.prof.av);return{id:me.id,n,a:A.prof.av}}
+/** Crea la partida (local o sala en línea). */
+async function create(){
+  const solo=modeDef(A.mode).engine==='solo',online=A.where==='online'&&!solo&&onlineOk();let prof=null;
+  if(solo||(online&&!A.tv)){prof=myProfile();if(!prof)return}
+  if(online){
+    toast(tx('toastCreating'));
+    for(let tries=0;;tries++){   // en la página libre un código puede estar ocupado: se prueba otro
+      A.code=genCode();
+      try{net=await room.join(roomName(A.code),STANDALONE?{host:true}:undefined);break}
+      catch(e){if(!STANDALONE||tries>=4)return toast(tx('toastCreateFail'))}}
+    A.role='host';A.where='online';hostInit();if(prof)addPlayer(prof);hook();startTimers()}
+  else{A.where='local';A.role='host';hostInit();if(prof)addPlayer(prof);startTimers()}
+  A.screen='game';A.entry='';
+  if(solo)startGame();
+  sync()}
+/** Un invitado entra a una sala con código. */
+async function joinRoom(){
+  const p=myProfile();if(!p)return;
+  if(A.joinCode.length!==CFG.online.codeLength)return toast(tx('toastCode',{n:CFG.online.codeLength}));
+  A.code=A.joinCode;toast(tx('toastJoining'));
+  try{net=await room.join(roomName(A.code),STANDALONE?{host:false}:undefined)}catch(e){return toast(tx('toastJoinFail'))}
+  A.role='client';A.where='online';S=null;lastJson='';A.screen='game';hook();startTimers();sendJoin();render()}
+function submitSecret(g){
+  if(A.where==='local'){setSecret(S.pl[A.sidx].id,g);A.sidx++;A.ready=false;sync()}
+  else if(A.role==='host'){setSecret(me.id,g);sync()}
+  else{A.sent=true;net.emit('secret',{pid:me.id,s:g}).catch(()=>{});render()}}
+function submitGuess(g){
+  if(A.where==='local'||A.role==='host'){doGuess(A.where==='local'?S.pl[S.t].id:me.id,g);sync()}
+  else{net.emit('guess',{pid:me.id,g}).catch(()=>{});render()}}
+/** Despachador central de todos los botones (atributo data-act). */
+function act(a,d){
+  const v=d.v;
+  switch(a){
+    case 'home':if(net||A.H)return leave();A.screen='home';render();break;
+    case 'pick':A.mode=v;A.n=null;A.touchedN=false;A.screen='mode';A.where='local';A.tv=false;render();break;
+    case 'np':A.n=Math.min(rulesOf(modeDef(A.mode)).maxDigits,digitsNow()+1);A.touchedN=true;render();break;
+    case 'nm':A.n=Math.max(rulesOf(modeDef(A.mode)).minDigits,digitsNow()-1);A.touchedN=true;render();break;
+    case 'where':A.where=v;render();break;
+    case 'av':A.prof.av=v;render();break;
+    case 'go':create();break;
+    case 'joinscreen':A.screen='join';render();break;
+    case 'joingo':joinRoom();break;
+    case 'addp':{const n=clean(A.prof.name)||(CFG.players.defaultName+' '+(S.pl.length+1));
+      addPlayer({id:'l'+rid(),n,a:A.prof.av||AVS()[0]});const used=A.H.players.map(p=>p.a);
+      A.prof.av=AVS().find(x=>!used.includes(x))||AVS()[0];A.prof.name='';sync();break}
+    case 'delp':A.H.players.splice(+v,1);sync();break;
+    case 'start':startGame();A.sidx=0;A.ready=false;A.entry='';sync();break;
+    case 'ready':A.ready=true;A.entry='';render();break;
+    case 'key':if(A.entry.length<S.n&&(S.rp||!A.entry.includes(v))&&!(A.padMode==='secret'&&!S.lz&&A.entry===''&&v==='0')){A.entry+=v;fire('tap');render()}break;
+    case 'back':A.entry=A.entry.slice(0,-1);render();break;
+    case 'ok':{const g=A.entry;if(g.length!==S.n)return;A.entry='';if(A.padMode==='secret')submitSecret(g);else submitGuess(g);break}
+    case 'again':startGame();A.sidx=0;A.ready=false;A.entry='';sync();break;
+    case 'note':A.notes[v]=((A.notes[v]||0)+1)%3;fire('tap');render();break;
+    case 'react':sendReact(v);break;
+    case 'hint':
+      if(A.where==='local'||A.role==='host'){doHint(A.where==='local'?S.pl[S.t].id:me.id);fire('hint');sync()}
+      else{net.emit('hint',{pid:me.id}).catch(()=>{});fire('hint')}
+      break;
+    case 'mute':A.mute=!A.mute;render();break;
+    case 'exit':leave();break;
+    /* --- administración --- */
+    case 'admin':if(!isAdmin)return;A.adm={tab:'brand',W:clone(CFG),msg:'',err:false,open:new Set()};A.screen='admin';render();break;
+    case 'admhome':A.screen='home';render();break;
+    case 'admtab':A.adm.tab=v;render();break;
+    case 'imgdel':{if(!isAdmin)return;const[ip,iv]=v.split('|'),ar=getPath(A.adm.W,ip),k=ar.indexOf(iv);if(k>=0&&ar.length>1)ar.splice(k,1);render();break}
+    case 'share':{const d={title:CFG.brand.pageTitle,text:shareMsg()};
+      if(navigator.share)navigator.share(d).catch(()=>{});else copyText(shareMsg());break}
+    case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(shareMsg()),'_blank');break;
+    case 'copylink':copyText(shareUrl());break;
+    case 'coladd':if(isAdmin)admColOp('add',v);break;
+    case 'coldel':if(isAdmin)admColOp('del',v);break;
+    case 'colup':if(isAdmin)admColOp('up',v);break;
+    case 'coldown':if(isAdmin)admColOp('down',v);break;
+    case 'coldup':if(isAdmin)admColOp('dup',v);break;
+    case 'admplay':if(isAdmin)admColOp('play',v);break;
+    case 'colimp':{if(!isAdmin)return;const box=[...document.querySelectorAll('[data-imp]')].find(x=>x.dataset.imp===v);admImportCol(v,box?box.value:'');break}
+    case 'colexp':{const box=[...document.querySelectorAll('[data-imp]')].find(x=>x.dataset.imp===v);if(box)box.value=JSON.stringify(getPath(A.adm.W,v),null,1);break}
+    case 'admsave':admSave();break;
+    case 'admtest':applyOverrides(diffCfg(DEFAULTS,A.adm.W),false);admMsg('👁️ Aplicado solo en este dispositivo. Pulsa «Guardar» para todos.');break;
+    case 'admreset':A.adm.W=clone(DEFAULTS);A.adm.open=new Set();render();admMsg('Valores de fábrica cargados. Pulsa «Guardar» para aplicarlos a todos.');break;
+    case 'admimport':{try{const ov=JSON.parse($('#impbox').value);A.adm.W=buildCfg(ov);A.adm.open=new Set();render();admMsg('Configuración cargada. Revísala y pulsa «Guardar».')}catch(e){admMsg('El texto no es una configuración válida.',true)}break}
+  }}
+let tapN=0,tapT=0;
+document.addEventListener('click',e=>{
+  /* Página libre: 5 toques seguidos al título activan el panel de administración en este dispositivo. */
+  if(STANDALONE&&A.screen==='home'&&e.target.closest('h1')){clearTimeout(tapT);tapT=setTimeout(()=>tapN=0,1500);
+    if(++tapN>=5){tapN=0;isAdmin=true;ls.set('pf_admin','1');toast(tx('adminOn'));render()}}
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;
+  if(b.closest('summary'))e.preventDefault();
+  const pn=$('#pname');if(pn)A.prof.name=pn.value;act(b.dataset.act,b.dataset)});
+document.addEventListener('change',e=>{if(e.target.id==='tv'){A.tv=e.target.checked;render()}});
+
+/** Arranque: aplica la configuración guardada en este dispositivo (evita parpadeo) y pinta. */
+(function boot(){
+  if(STANDALONE){   // página libre: conexión directa, administrador local, imágenes locales
+    room={join:(n,o)=>p2pJoin(n,!!(o&&o.host))};assetsApi=localAssets;isAdmin=ls.get('pf_admin')==='1';
+    try{const l=JSON.parse(ls.get('pf_lib')||'{}');for(const k of Object.keys(l))if(/^[0-9a-f]{32}$/.test(k)&&okData(l[k]))LIB[k]=l[k]}catch(e){}
+    try{const o=JSON.parse(ls.get('pf_ph')||'null');if(o&&isPh(o.t)&&okData(o.u))PH[o.t]=o.u}catch(e){}
+    const h=decodeURIComponent(location.hash.replace('#',''));
+    if(h==='admin'){isAdmin=true;ls.set('pf_admin','1')}
+    else if(/^[a-z0-9]{3,8}$/i.test(h)){A.joinCode=h.toLowerCase();A.screen='join'}}
+  try{const c=ls.get('pf_cfg');if(c)cfgOverrides=JSON.parse(c)}catch(e){}
+  CFG=buildCfg(cfgOverrides);applyTheme();
+  if(!A.prof.av||!(AVS().includes(A.prof.av)||isImg(A.prof.av)||(isPh(A.prof.av)&&PH[A.prof.av])))A.prof.av=AVS()[0];
+  render()})();
+/** Conecta las capacidades de la plataforma: sala en línea, rol de administrador y configuración compartida. */
+(function platform(){
+  if(!(window.claude&&window.claude.use))return;
+  /** Pide una capacidad a la plataforma; devuelve una promesa que da null si no está disponible. */
+  const guard=n=>{try{return Promise.resolve(window.claude.use(n)).catch(()=>null)}catch(e){return Promise.resolve(null)}};
+  guard('room').then(r=>{room=r||null;if(['home','mode','join'].includes(A.screen))render()});
+  guard('user').then(async u=>{
+    if(!u)return;try{isAdmin=!!(await u.canEdit())}catch(e){}
+    guard('assets').then(a=>{assetsApi=a;if(a&&(A.screen==='admin'||A.screen==='mode'||A.screen==='join'||A.screen==='lobby'))render()});
+    if(['home'].includes(A.screen))render()});
+  guard('db').then(d=>{
+    if(!d)return;db=d;
+    try{db.doc('config/main').onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
+      let ov={};
+      if(snap.exists){try{ov=JSON.parse(snap.data().json)||{}}catch(e){ov={}}}
+      ls.set('pf_cfg',JSON.stringify(ov));applyOverrides(ov,true)},()=>{})}catch(e){}})})();
+</script>
+</body>
+</html>
