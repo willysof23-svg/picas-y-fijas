@@ -1,6 +1,6 @@
 /**
  * Prueba de sala en línea
- * Anfitrión + 2 invitados (3 navegadores) por WebRTC real: entrar por enlace #CÓDIGO, QR, turnos, historial igual, reacciones.
+ * Anfitrión + 2 invitados (3 navegadores) por WebRTC real: entrar por enlace #CÓDIGO, QR, turnos, historial separado por jugador, reacciones.
  * Requisitos: ver tests/README.md (servidor PeerJS local y servidor web local en marcha).
  */
 const path=require('path'),os=require('os');
@@ -47,7 +47,9 @@ for(let r=0;r<4;r++){
   for(const d of uniq)await p.click(`.keys [data-v="${d}"]`);await p.click('.keys .ok');played++;await H.waitForTimeout(2600);}
 ok(played>=3,'se jugaron '+played+' turnos pasando por distintos celulares');
 const n1=await H.locator('.h').count(),n2=await G2.locator('.h').count();
-ok(n1===played&&n2===played,'historial igual en anfitrión ('+n1+') e invitado ('+n2+')');
+// Historial separado: cada quien ve SOLO sus intentos; entre todos suman las jugadas.
+const n3=await G1.locator('.h').count();
+ok(n1+n2+n3===played,'cada quien ve solo lo suyo: anfitrión '+n1+' + invitados '+n2+' y '+n3+' = '+played);
 // reacción de un invitado llega al anfitrión
 await G1.click('.react button:nth-child(1)');await H.waitForTimeout(600);
 ok(await H.locator('.fl').count()>=1,'reacción del invitado aparece en el anfitrión');

@@ -102,6 +102,8 @@ body.tv .secret i{width:80px;height:100px;font-size:50px}
 .hist{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .h{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:12px;padding:8px 10px;border-left:6px solid var(--c)}
 .h.new{animation:pop .5s ease}
+.h .no{min-width:30px;color:var(--mu);font-size:13px;font-weight:700}
+.hgrp{margin:10px 0 14px}.hgh{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:var(--mu)}.hgh .a{font-size:22px}.hgh b{color:var(--tx)}
 .h.hit{background:linear-gradient(90deg,#3a3512,#14513a);box-shadow:0 0 22px color-mix(in srgb,var(--ac) 45%,transparent)}
 .h .a{font-size:24px}.h .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu);font-size:14px}
 .h .g{font:700 24px ui-monospace,Menlo,monospace;letter-spacing:4px}
@@ -223,7 +225,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 19 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 20 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Apariencia. Los colores son hexadecimales (#rrggbb). */
   theme:{
@@ -411,7 +413,9 @@ const DEFAULTS={
     soloRecord:true,                      // récord personal en modo solo
     legend:true,                          // leyenda F/P sobre la lista de intentos
     howToPlay:true,                       // «¿Cómo se juega?» en el inicio
-    situationalPhrases:true               // frases según la situación
+    historySplit:true,                    // historial separado: cada quien ve primero SOLO sus intentos; los demás, aparte y opcional
+    situationalPhrases:true,              // frases según la situación
+    historySplit:true                     // historial separado: cada quien ve primero SOLO sus intentos; los de los demás, aparte y opcional
   },
   /* Reacciones (LISTA): cada una puede tener su sonido y su confeti. */
   reactions:[
@@ -1166,6 +1170,7 @@ const DEFAULTS={
     setupWaitOthers:'Los jugadores están eligiendo su número secreto…',
     setupSaved:'¡Número guardado! 🔒', setupSavedWait:'Esperando a que tu rival elija el suyo…',
     playSecret:'Número secreto de la máquina', turnOf:'Turno de {name}', yourTurn:'¡Es tu turno!',
+    histMine:'👤 Mis intentos', histMineOf:'👤 {name}', histOthers:'👥 Los demás', histNone:'Aún no has intentado. ¡Anímate! 🎯', histNoneOf:'Sin intentos todavía',
     attempts:'Intentos', noAttempts:'Todavía no hay intentos. ¡Que empiece el juego!',
     legendF:'fija: dígito y lugar correctos', legendP:'pica: dígito correcto, lugar distinto',
     hintBtn:'💡 Usar una pista: un dígito que NO está ({left} disponible/s)',
@@ -1238,7 +1243,7 @@ const LABELS={
   'theme.animatedBackground':'Fondo animado','theme.radius':'Redondeo de tarjetas (px)','theme.maxWidth':'Ancho máximo celular (px)','theme.maxWidthTv':'Ancho máximo TV (px)','theme.bgGlow':'Resplandor del fondo','theme.good':'Color de las fijas','theme.warn':'Color de las picas','theme.accent2':'Acento (degradado)',
   'online.enabled':'Permitir modo en línea','online.tvOption':'Mostrar opción pantalla TV','online.codeLength':'Largo del código (3-8)','online.codeAlphabet':'Caracteres del código','online.heartbeatMs':'Reenvío de estado (ms)','online.joinRetryMs':'Reintento de unión (ms)','online.joinTimeoutMs':'Espera máxima de sala (ms)','online.joinCard':'Tarjeta «Unirme con código»',
   'players.photoUpload':'Permitir que cada jugador suba su foto','players.photoSize':'Tamaño de la foto (px)','players.avatars':'Avatares disponibles (uno por línea)','players.nameMaxLength':'Largo máximo del nombre',
-  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación',
+  'features.stage':'Escena del avatar','features.situationalPhrases':'Frases de situación','features.historySplit':'Historial separado (mis intentos / los demás)',
   'timing.stageLoadStart':'Espera inicial de la escena (ms)','timing.stageDigitStep':'Pausa entre dígitos (ms)','timing.countdownStep':'Cada número de la cuenta regresiva (ms)','timing.reactFloatMs':'Vida de reacción flotante (ms)','timing.toastMs':'Duración de avisos (ms)','timing.orderToastMs':'Duración del aviso de orden sorteado (ms)',
   'sounds.enabled':'Sonidos activos','sounds.volume':'Volumen general (0-2)','haptics.enabled':'Vibración activa',
   'modes':'Modos de juego','reactions':'Reacciones','situations':'Situaciones (de arriba hacia abajo)','situations.N.when':'Condiciones','notices':'Avisos',
@@ -1621,7 +1626,7 @@ function onState(s){
 function leave(){
   if(net&&A.role==='host'){try{net.emit('state',{st:'closed'})}catch(e){}}
   offs.forEach(f=>{try{f()}catch(e){}});offs=[];timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];
-  if(net){try{net.leave()}catch(e){}}net=null;A.role=null;A.H=null;S=null;lastJson='';lastSt=null;stageTok++;$('#stage').classList.remove('on');A.entry='';A.sent=false;
+  if(net){try{net.leave()}catch(e){}}net=null;A.role=null;A.H=null;S=null;lastJson='';lastSt=null;stageTok++;$('#stage').classList.remove('on');A.entry='';A.sent=false;A.hv=null;
   if(A.hostCfg){A.hostCfg=false;applyOverrides(localOv(),false)}
   A.screen='home';render()}
 /** Temporizadores: anfitrión (latido + reloj de turno) o invitado (reintentos de unión). */
@@ -1906,11 +1911,36 @@ function vSetup(){
   return h+`<div class="card"><div class="turn">${esc(tx('setupPickMine'))}</div><p class="note" style="text-align:center">${digitsNote()}. ${esc(tx('setupRival'))}</p>${padHtml(true)}</div>`}
 /** ¿Puede este dispositivo enviar un intento ahora? */
 function canGuess(){if(S.st!=='play')return false;if(A.where==='local')return true;if(A.role==='host'&&A.tv)return false;return !!S.pl[S.t]&&S.pl[S.t].id===me.id}
-/** Lista de intentos (el más reciente arriba) con leyenda opcional. */
+/** Jugador «dueño» de este dispositivo para el historial: en línea, yo; en local, quien tiene el turno;
+ *  -1 si nadie (el anfitrión con pantalla TV solo mira). */
+function histOwner(){
+  if(A.where==='local')return Math.min(Math.max(S.t,0),S.pl.length-1);
+  if(A.role==='host'&&A.tv)return -1;
+  return S.pl.findIndex(p=>p.id===me.id)}
+/** Una fila del historial: nº de intento, número con sus casillas y las pastillas de fijas y picas.
+ *  `n` = nº de intento de ese jugador; `showName` agrega avatar y nombre (vista plana). */
+function histRow(e,n,fresh,showName){
+  const p=S.pl[e.i]||{a:'🙂',n:'?'},isNew=fresh&&e===S.h[S.h.length-1];
+  return `<div class="h ${isNew?'new':''} ${e.f===S.n?'hit':''}" style="--c:${color(e.i)}">${showName?`<span class="a">${av(p.a)}</span><span class="nm">${esc(p.n)}</span>`:`<span class="no">#${n}</span>`}<span class="g">${[...e.g].map((c,j)=>`<b style="--d:${j*90}ms">${esc(c)}</b>`).join('')}</span><span class="pill f">${e.f}F</span><span class="pill p">${e.p}P</span></div>`}
+/** Lista de intentos con leyenda opcional (el más reciente arriba).
+ *  Con «historySplit» activo cada quien ve primero SOLO sus intentos y, si quiere, los de los demás
+ *  en bloques separados por jugador (nunca mezclados). Sin esa función se muestra todo seguido. */
 function board(){
-  const fresh=S.hc>seenHc,rows=S.h.slice().reverse();
-  return `${F().legend?`<div class="legend"><span class="pill f">F</span> ${esc(tx('legendF'))} · <span class="pill p">P</span> ${esc(tx('legendP'))}</div>`:''}
-<div class="hist">${rows.map((e,k)=>{const p=S.pl[e.i]||{a:'🙂',n:'?'};return `<div class="h ${fresh&&k===0?'new':''} ${e.f===S.n?'hit':''}" style="--c:${color(e.i)}"><span class="a">${av(p.a)}</span><span class="nm">${esc(p.n)}</span><span class="g">${[...e.g].map((c,j)=>`<b style="--d:${j*90}ms">${esc(c)}</b>`).join('')}</span><span class="pill f">${e.f}F</span><span class="pill p">${e.p}P</span></div>`}).join('')||`<p class="note" style="text-align:center">${esc(tx('noAttempts'))}</p>`}</div>`}
+  const fresh=S.hc>seenHc,split=F().historySplit&&S.pl.length>1,ow=split?histOwner():-1;
+  const cnt=S.ac.slice(),num=new Map();   // nº de intento de cada jugada (el último de i es S.ac[i])
+  for(let k=S.h.length-1;k>=0;k--){const e=S.h[k];num.set(e,cnt[e.i]--)}
+  const rowsOf=i=>S.h.filter(e=>e.i===i).reverse().map(e=>histRow(e,num.get(e),fresh,false)).join('');
+  const group=i=>{const p=S.pl[i],r=rowsOf(i);
+    return `<div class="hgrp"><div class="hgh"><span class="a">${av(p.a)}</span> <b>${esc(p.n)}</b> <small>· ${S.ac[i]||0}</small></div>${r||`<p class="note" style="margin:4px 0">${esc(tx('histNoneOf'))}</p>`}</div>`};
+  const legend=F().legend?`<div class="legend"><span class="pill f">F</span> ${esc(tx('legendF'))} · <span class="pill p">P</span> ${esc(tx('legendP'))}</div>`:'';
+  let body;
+  if(!split)body=S.h.slice().reverse().map(e=>histRow(e,num.get(e),fresh,true)).join('')||`<p class="note" style="text-align:center">${esc(tx('noAttempts'))}</p>`;
+  else if(ow<0)body=S.pl.map((_,i)=>group(i)).join('');
+  else{
+    const view=A.hv==='others'?'others':'mine',mineLbl=A.where==='local'?tx('histMineOf',{name:S.pl[ow].n}):tx('histMine');
+    body=`<div class="seg" style="margin:0 0 8px"><button data-act="hv" data-v="mine" class="${view==='mine'?'on':''}">${esc(mineLbl)}</button><button data-act="hv" data-v="others" class="${view==='others'?'on':''}">${esc(tx('histOthers'))}</button></div>`+
+      (view==='mine'?(rowsOf(ow)||`<p class="note" style="text-align:center">${esc(tx('histNone'))}</p>`):S.pl.map((_,i)=>i===ow?'':group(i)).join(''))}
+  return `${legend}<div class="hist">${body}</div>`}
 /** Casillas del número (oculto «?» o revelado). */
 function secretBoxes(rev){return `<div class="secret ${rev?'rev':''}">${Array.from({length:S.n},(_,i)=>`<i>${rev?esc(rev[i]):'?'}</i>`).join('')}</div>`}
 /** Barra de reacciones. */
@@ -2256,6 +2286,7 @@ function act(a,d){
       if(navigator.share)navigator.share(d).catch(()=>{});else copyText(shareMsg());break}
     case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(shareMsg()),'_blank');break;
     case 'copylink':copyText(shareUrl());break;
+    case 'hv':A.hv=v==='others'?'others':'mine';render();break;
     case 'coladd':if(isAdmin)admColOp('add',v);break;
     case 'coldel':if(isAdmin)admColOp('del',v);break;
     case 'colup':if(isAdmin)admColOp('up',v);break;

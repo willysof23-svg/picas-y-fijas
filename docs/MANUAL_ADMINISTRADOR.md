@@ -78,7 +78,7 @@ Al pulsar **⚙️ Administrar** ves, de arriba abajo:
 | **🎮 Modos** | Lista de modos de juego | Activar/apagar modos, renombrarlos, cambiar su ícono y descripción, **crear modos nuevos** con sus propias reglas (ver §4.4) |
 | **🌐 En línea** | Salas por internet | Permitir/no permitir en línea, opción pantalla TV, largo y letras del código de sala, tarjeta «Unirme con código», servidor de conexión (avanzado: déjalo vacío) |
 | **🧑 Jugadores** | Perfiles | **Permitir fotos propias**, tamaño de la foto, lista de **avatares** (emoji o imágenes), largo máximo del nombre, nombre por defecto |
-| **🧩 Funciones** | Interruptores | Pistas, notas, reacciones, cuenta regresiva, escena del avatar, confeti, sonidos, vibración, marcador de victorias, récord solo, leyenda F/P, «¿Cómo se juega?», frases de situación |
+| **🧩 Funciones** | Interruptores | **Historial separado** (cada jugador ve primero solo sus intentos y, con un botón, los de los demás; apágalo para ver todo mezclado), pistas, notas, reacciones, cuenta regresiva, escena del avatar, confeti, sonidos, vibración, marcador de victorias, récord solo, leyenda F/P, «¿Cómo se juega?», frases de situación |
 | **😂 Reacciones** | Emojis de reacción | Agregar o quitar emojis; cada uno con su sonido y confeti |
 | **⏱️ Tiempos** | Duraciones | Velocidad de la escena del avatar, de la cuenta regresiva, vida de las reacciones, duración de avisos |
 | **🎊 Confeti** | Estilos de confeti | Colores, cantidad, fuerza, gravedad, tamaño y segunda ráfaga |
