@@ -204,6 +204,10 @@ Es el cambio **más profundo**: toca `hostInit`, `startGame`, `doGuess`, `pub`/`
 * Cambiar el ritmo/sonido: lista `beats` (`{t,p,boom}`) y funciones de audio; los tiempos de frases están en `lines` y en `frame()`.
 * El intro **no se muestra a navegadores automáticos** (`navigator.webdriver`) salvo con `?intro=1`; así las pruebas no se bloquean. Se prueba con `tests/prueba_intro.js`.
 
+### 5.7d Efecto 3D
+Todo el 3D vive en un bloque de CSS «===== 3D =====» bajo `body.d3` (la clase la pone `applyTheme()` según `theme.depth3d`); al apagarlo vuelve el diseño plano original.
+Las tarjetas inclinables (`.big`, `.win`) usan las variables `--rx/--ry` que fija `tilt3d()`. **No pongas animaciones infinitas de `transform` en elementos pulsables**: los hacen «inestables» para las pruebas automáticas y para el dedo. Prueba: `tests/prueba_3d.js`.
+
 ### 5.8 Cambiar el servidor de conexión (si el público gratuito falla)
 Sin tocar código: pestaña **En línea → Servidor de conexión / puerto / ruta / seguro** (un servidor PeerJS propio, por ejemplo `npx peerjs --port 9000`).
 Con TURN para redes difíciles: pasar `config:{iceServers:[…]}` en `opt` dentro de `p2pJoin`.

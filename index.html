@@ -219,6 +219,33 @@ body.tv .sbox{transform:scale(1.5);transform-origin:top center}
 .adm input[type=file]{width:auto;padding:6px;font-size:12px;border:0}
 .adm .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font-size:44px}.adm .th{position:relative}.adm .th button{position:absolute;top:-6px;right:-6px;padding:0 6px;font-size:12px;border-radius:50%}
 .okmsg{color:var(--f);font-weight:700}.errmsg{color:var(--bad);font-weight:700}
+/* ===== 3D ===== Solo con body.d3 (theme.depth3d). Todo es CSS: grosor con sombras sólidas, giros con perspective().
+   Las tarjetas grandes (.big, .win) se inclinan con las variables --rx/--ry que pone tilt3d() según el puntero. */
+body.d3 .card{box-shadow:inset 0 1px 0 #ffffff1c,0 7px 0 -1px color-mix(in srgb,var(--card) 45%,#000),0 22px 34px #0008}
+body.d3 button:not(.ghost):not(.mute):not(.i-skip):not(.big){box-shadow:inset 0 1px 0 #ffffff26,0 4px 0 color-mix(in srgb,var(--card2) 45%,#000),0 9px 14px #0005}
+body.d3 .pri,body.d3 .seg .on{box-shadow:inset 0 1px 0 #fff7,0 4px 0 #a45a00,0 9px 14px #0005}
+body.d3 .keys button{box-shadow:inset 0 1px 0 #ffffff26,0 5px 0 color-mix(in srgb,var(--card2) 40%,#000),0 10px 14px #0006}
+body.d3 .keys .ok{box-shadow:inset 0 1px 0 #fff5,0 5px 0 #14774f,0 10px 14px #0006}
+body.d3 .keys .bk{box-shadow:inset 0 1px 0 #ffffff1a,0 5px 0 #1d0f19,0 10px 14px #0006}
+body.d3 button:not(.ghost):not(.mute):not(.i-skip):not(.big):active{transform:translateY(4px);box-shadow:inset 0 1px 0 #ffffff1a,0 1px 0 #0008}
+body.d3 .big{box-shadow:inset 0 1px 0 #ffffff22,0 6px 0 color-mix(in srgb,var(--card) 38%,#000),0 14px 22px #0006;transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out,box-shadow .2s}
+body.d3 .big:hover{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(22px);box-shadow:inset 0 1px 0 #ffffff33,0 9px 0 color-mix(in srgb,var(--card) 38%,#000),0 22px 34px color-mix(in srgb,var(--b1) 40%,#000a)}
+body.d3 .big:active{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(-6px) scale(.98);box-shadow:inset 0 1px 0 #ffffff1a,0 2px 0 color-mix(in srgb,var(--card) 38%,#000),0 6px 10px #0006}
+body.d3 .big .ic{filter:drop-shadow(0 8px 5px #000b)}
+body.d3 .secret i,body.d3 .slots i{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 78%,#fff),var(--bg));box-shadow:inset 0 2px 6px #0008,0 4px 0 #05061a,0 9px 12px #0006}
+body.d3 .secret.rev i{box-shadow:inset 0 1px 0 #fff3,0 4px 0 #6b5200,0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
+body.d3 .secret.rev i,body.d3 .h.new .g b{animation-name:flip3d}
+body.d3 .h{box-shadow:inset 0 1px 0 #ffffff1a,0 3px 0 #0006,0 7px 10px #0004}
+body.d3 .h.hit{box-shadow:inset 0 1px 0 #ffffff33,0 3px 0 #0a3b2a,0 0 22px color-mix(in srgb,var(--ac) 45%,transparent)}
+body.d3 .pill{box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #0006}
+body.d3 .chip{box-shadow:inset 0 1px 0 #ffffff26,0 3px 0 #0006}
+body.d3 .win{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out}
+body.d3 .win .a{animation:spin3d 3.2s ease-in-out infinite;filter:drop-shadow(0 12px 10px #000a)}
+body.d3 h1{--ex:0 1px 0 #7a5a00,0 2px 0 #6b4f00,0 3px 0 #5c4400,0 4px 0 #4d3a00,0 5px 0 #3e3000,0 8px 8px #0009;text-shadow:var(--ex);animation:glow3d 3s ease-in-out infinite alternate}
+@keyframes glow3d{from{text-shadow:var(--ex),0 0 18px color-mix(in srgb,var(--ac) 35%,transparent)}to{text-shadow:var(--ex),0 0 42px var(--ac)}}
+@keyframes flip3d{0%{transform:perspective(420px) rotateY(-180deg) scale(.6);opacity:0}60%{transform:perspective(420px) rotateY(18deg) scale(1.06);opacity:1}100%{transform:none;opacity:1}}
+@keyframes spin3d{0%{transform:perspective(520px) rotateY(0)}50%{transform:perspective(520px) translateY(-14px) rotateY(180deg)}100%{transform:perspective(520px) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){body.d3 .win .a{animation:none}body.d3 .big,body.d3 .big:hover,body.d3 .big:active,body.d3 .win{transform:none}}
 </style>
 </head>
 <body>
@@ -241,7 +268,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 23 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 24 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -270,7 +297,9 @@ const DEFAULTS={
     radius:18,                            // redondeo de tarjetas (px)
     fontFamily:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
     maxWidth:560, maxWidthTv:1100,        // ancho máximo en celular / en pantalla TV (px)
-    animatedBackground:true               // fondo en movimiento sí/no
+    animatedBackground:true,              // fondo en movimiento sí/no
+    depth3d:true,                         // efecto 3D: botones y teclas con volumen, tarjetas con grosor, giros de monedas
+    tilt:7                                // inclinación 3D de las tarjetas grandes al tocarlas o pasar el puntero (grados; 0 = sin inclinación)
   },
   /* Reglas del juego. Se "congelan" al crear cada partida. */
   rules:{
@@ -1270,6 +1299,7 @@ const TRI_KEYS=['repeatDigits','leadingZero','duelLastChance','f_hints','f_notes
    Lo que no esté aquí se muestra con el nombre técnico de la clave. */
 const TAB_LABELS={brand:'🏷️ Marca',intro:'🔥 Intro',theme:'🎨 Tema',rules:'📏 Reglas',modes:'🎮 Modos',online:'🌐 En línea',players:'🧑 Jugadores',features:'🧩 Funciones',reactions:'😂 Reacciones',timing:'⏱️ Tiempos',confetti:'🎊 Confeti',haptics:'📳 Vibración',sounds:'🔊 Sonidos',events:'🎬 Eventos',situations:'💬 Situaciones y frases',notices:'📢 Avisos',texts:'📝 Textos',export:'💾 Exportar/Importar'};
 const LABELS={
+  'theme.depth3d':'Efecto 3D (botones y teclas con volumen, tarjetas con grosor)','theme.tilt':'Inclinación 3D al tocar o pasar el puntero (grados, 0 = ninguna)',
   'intro.enabled':'Mostrar el intro al abrir el juego','intro.frequency':'Cada cuánto se muestra','intro.showOnInvite':'También a quien llega con un enlace de invitación',
   'intro.sound':'Con sonido (tambores y trompeta; pide un toque inicial)','intro.haptics':'Vibrar con cada tambor','intro.speed':'Velocidad (0.5 lento · 1 normal · 2 rápido)',
   'intro.volume':'Volumen del intro (0 a 2)','intro.warriors':'Cantidad de guerreros (3 a 9)','intro.colorSky':'Color del cielo','intro.colorFire':'Color del fuego','intro.colorMoon':'Color de la luna',
@@ -1399,6 +1429,7 @@ function sane(c){
   o.roomPrefix=String(o.roomPrefix).toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,16)||'pf-';
   o.heartbeatMs=clampInt(o.heartbeatMs,500,60000,3000);o.joinRetryMs=clampInt(o.joinRetryMs,500,60000,2000);o.joinTimeoutMs=clampInt(o.joinTimeoutMs,1000,120000,9000);
   for(const k of Object.keys(c.timing))c.timing[k]=clampInt(c.timing[k],0,60000,DEFAULTS.timing[k]);
+  c.theme.tilt=Number.isFinite(Number(c.theme.tilt))?Math.min(20,Math.max(0,Number(c.theme.tilt))):7;
   c.theme.radius=clampInt(c.theme.radius,0,40,18);c.theme.maxWidth=clampInt(c.theme.maxWidth,320,1400,560);c.theme.maxWidthTv=clampInt(c.theme.maxWidthTv,400,2400,1100);
   const it=c.intro,num=(v,a,b,d)=>Number.isFinite(Number(v))?Math.min(b,Math.max(a,Number(v))):d;
   it.speed=num(it.speed,.5,2,1);it.volume=num(it.volume,0,2,1);it.warriors=clampInt(it.warriors,3,9,7);
@@ -1452,6 +1483,7 @@ function applyTheme(){
   const map={'--bg':t.bg,'--glow':t.bgGlow,'--card':t.card,'--card2':t.card2,'--tx':t.text,'--mu':t.muted,'--ac':t.accent,'--ac2':t.accent2,'--f':t.good,'--p':t.warn,'--bad':t.bad,'--b1':t.blob1,'--b2':t.blob2,'--rad':t.radius+'px','--font':t.fontFamily,'--maxw':t.maxWidth+'px','--maxwtv':t.maxWidthTv+'px'};
   for(const k in map)s.setProperty(k,map[k]);
   document.body.classList.toggle('static',!t.animatedBackground);
+  document.body.classList.toggle('d3',!!t.depth3d);
   document.title=CFG.brand.pageTitle}
 
 /* ----- Estado de la aplicación (A) y variables globales ----- */
@@ -2541,6 +2573,17 @@ document.addEventListener('change',e=>{if(e.target.id==='tv'){A.tv=e.target.chec
 
 /** Arranque: aplica la configuración guardada en este dispositivo (evita parpadeo) y pinta. */
 if(STANDALONE)window.addEventListener('hashchange',()=>{if(!A.role)location.reload()});   // pegar un enlace de sala en una pestaña ya abierta
+/** Inclinación 3D: las tarjetas grandes (.big, .win) se inclinan hacia el punto donde está el puntero o el dedo.
+ *  Solo pone las variables --rx/--ry (el CSS hace el resto); se apaga con theme.depth3d o theme.tilt = 0. */
+(function tilt3d(){
+  let cur=null;const drop=()=>{if(cur){cur.style.removeProperty('--rx');cur.style.removeProperty('--ry');cur=null}};
+  document.addEventListener('pointermove',ev=>{
+    const T=CFG.theme,t=T.depth3d&&T.tilt>0&&ev.target.closest?ev.target.closest('.big,.win'):null;
+    if(cur&&cur!==t)drop();if(!t)return;cur=t;
+    const r=t.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+    t.style.setProperty('--ry',(x*2*T.tilt).toFixed(2)+'deg');t.style.setProperty('--rx',(-y*2*T.tilt).toFixed(2)+'deg')},{passive:true});
+  ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,drop));
+  document.documentElement.addEventListener('mouseleave',drop)})();
 (function boot(){
   if(STANDALONE){   // página libre: conexión directa, administrador local, imágenes locales
     room={join:(n,o)=>p2pJoin(n,!!(o&&o.host))};assetsApi=localAssets;isAdmin=ls.get('pf_admin')==='1';

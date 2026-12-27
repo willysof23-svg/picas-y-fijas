@@ -74,7 +74,7 @@ Al pulsar **⚙️ Administrar** ves, de arriba abajo:
 |---|---|---|
 | **🏷️ Marca** | Nombre y presentación | Título de la pestaña del navegador, título grande, frase bajo el título, **línea de versión** del pie (déjala vacía para ocultarla) |
 | **🔥 Intro** | Pantalla de entrada «guerreros ancestrales» | Encender/apagar, cada cuánto se muestra, sonido y vibración, velocidad, cantidad de guerreros, colores de cielo/fuego/luna, **todas las frases** y el título del golpe final (§4.12) |
-| **🎨 Tema** | Apariencia | Todos los colores (fondo, tarjetas, acento, aciertos, errores…), redondeo de esquinas, tipo de letra, ancho de la pantalla, fondo animado |
+| **🎨 Tema** | Apariencia y **efecto 3D** | **Efecto 3D** (botones y teclas con volumen, tarjetas con grosor, el número que gira como moneda) y **cuánta inclinación** tienen las tarjetas al tocarlas (0 = ninguna), todos los colores (fondo, tarjetas, acento, aciertos, errores…), redondeo de esquinas, tipo de letra, ancho de la pantalla, fondo animado |
 | **📏 Reglas** | Reglas generales de todas las partidas | Cifras mínimas/máximas/iniciales, dígitos repetidos, cero inicial, última oportunidad del duelo, pistas por jugador, máximo de jugadores, intentos máximos, segundos por turno, **orden de turnos** (por llegada o al azar) |
 | **🎮 Modos** | Lista de modos de juego | Activar/apagar modos, renombrarlos, cambiar su ícono y descripción, **crear modos nuevos** con sus propias reglas (ver §4.4) |
 | **🌐 En línea** | Salas por internet | Permitir/no permitir en línea, opción pantalla TV, largo y letras del código de sala, tarjeta «Unirme con código», servidor de conexión (avanzado: déjalo vacío) |

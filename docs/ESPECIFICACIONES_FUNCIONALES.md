@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 23 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 24 del juego** (27 dic 2026).
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -307,3 +307,10 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 * **Sin archivos externos:** se dibuja con canvas 2D y suena con WebAudio (tambores, trompeta, estruendo sintetizados).
 * **Reglas de aparición:** `enabled`, `frequency` (sesión/siempre/dispositivo), `showOnInvite`; `?intro=1` lo fuerza; los navegadores automáticos (`navigator.webdriver`) no lo ven, para no estorbar a las pruebas.
 * **Sonido:** requiere un toque inicial (política de los navegadores); sin sonido arranca solo.
+
+## Anexo: Efecto 3D (v24)
+
+* **Qué hace:** botones y teclas con volumen (se «hunden» al pulsarlos), tarjetas con grosor, casillas de números en relieve, dígitos que giran como monedas al revelarse, título en relieve, avatar ganador que gira, y las tarjetas grandes (modos de juego, pantalla de victoria) que **se inclinan** hacia el dedo o el puntero.
+* **Cómo está hecho:** solo CSS 3D (`perspective`, `rotateX/Y`, sombras sólidas) y un pequeño oyente `tilt3d()`. No usa librerías ni archivos, así que no pesa.
+* **Parámetros:** `theme.depth3d` (activar/apagar) y `theme.tilt` (grados, 0–20) en la pestaña «🎨 Tema».
+* **Se respeta** la opción «reducir movimiento» del dispositivo (sin giros ni inclinación).
