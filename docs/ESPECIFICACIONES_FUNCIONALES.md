@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 28 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 28 del juego** (27 dic 2026). Historial de versiones: 19-20 historial separado; 21 exportar/importar con imágenes; 22 intro de guerreros; 23 botón Compartir; 24 efecto 3D; 25 dados 3D; 26 intro 3D real; 27 Duelo contra la máquina; 28 aviso de «última oportunidad»..
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -45,7 +45,9 @@ picas-y-fijas/
 │   └── game.html                    ← CÓDIGO FUENTE del juego (HTML + CSS + JavaScript, documentado).
 ├── lib/
 │   ├── peerjs.min.js                ← Librería de conexión directa entre celulares (WebRTC).
-│   └── qrcode.js                    ← Librería que dibuja el código QR.
+│   ├── qrcode.js                    ← Librería que dibuja el código QR.
+│   ├── three.min.js                 ← three.js r149: dibuja el intro en 3D real (MIT).
+│   └── three.LICENSE.txt            ← Licencia de three.js.
 ├── docs/
 │   ├── ESPECIFICACIONES_FUNCIONALES.md   ← Este documento.
 │   ├── MANUAL_ADMINISTRADOR.md           ← Cómo personalizar el juego sin programar.
@@ -55,6 +57,13 @@ picas-y-fijas/
     ├── servidor_peer.js             ← Servidor local de conexión (solo para pruebas).
     ├── prueba_sala_en_linea.js      ← Prueba: anfitrión + 2 invitados por enlace, turnos, reacciones.
     ├── prueba_fotos_config_admin.js ← Prueba: fotos, configuración del anfitrión, administrador.
+    ├── prueba_historial.js          ← Prueba: historial separado («Mis intentos» / «Los demás»).
+    ├── prueba_exportar_imagenes.js  ← Prueba: Exportar/Importar con imágenes.
+    ├── prueba_intro.js              ← Prueba: intro de guerreros (2D y 3D), frecuencia, salto.
+    ├── prueba_compartir_juego.js    ← Prueba: botón «Compartir este juego».
+    ├── prueba_3d.js                 ← Prueba: efecto 3D y dados.
+    ├── prueba_duelo_maquina.js      ← Prueba: Duelo contra la máquina (3 niveles, respuestas de fijas y picas).
+    ├── prueba_duelo_maquina_gana.js ← Prueba: última oportunidad de la máquina (gana / empate).
     └── rojo.png                     ← Imagen de ejemplo para las pruebas de fotos.
 ```
 
@@ -62,7 +71,7 @@ picas-y-fijas/
 
 | Archivo | Qué hace | Para qué sirve | Se relaciona con |
 |---|---|---|---|
-| `index.html` | Contiene **todo** el juego en un solo archivo: el código de `src/game.html` más las dos librerías de `lib/` pegadas al final. | Es el único archivo que necesita el navegador. GitHub Pages lo publica; también se puede abrir directo desde el computador. | **Se genera** con `build.py`. **No se edita a mano**: se perdería al regenerar. |
+| `index.html` | Contiene **todo** el juego en un solo archivo: el código de `src/game.html` más las tres librerías de `lib/` pegadas al final. | Es el único archivo que necesita el navegador. GitHub Pages lo publica; también se puede abrir directo desde el computador. | **Se genera** con `build.py`. **No se edita a mano**: se perdería al regenerar. |
 | `src/game.html` | El código fuente: estilos (CSS), configuración de fábrica (`DEFAULTS`), motor, red, efectos, pantallas, panel de administración y arranque. Está dividido en **9 secciones** numeradas y comentado función por función. | Aquí se hace todo el mantenimiento del juego. | Es la **entrada** de `build.py`. Usa `window.peerjs` y `qrcode` que aportan los archivos de `lib/`. |
 | `lib/peerjs.min.js` | Librería PeerJS 2.x (licencia MIT), ya compilada. | Permite que los celulares se conecten **directamente entre sí** (WebRTC) en las salas en línea. Solo usa un servidor público para «presentarlos». | `build.py` la pega dentro de `index.html`. La usa la función `p2pJoin()`. |
 | `lib/qrcode.js` | Librería qrcode-generator (licencia MIT). | Dibuja el código QR de invitación en la sala de espera. | `build.py` la pega dentro de `index.html`. La usa `qrUrl()`. |
@@ -93,14 +102,15 @@ picas-y-fijas/
 
 ## 3. Modos de juego
 
-El juego trae **3 motores** de partida. Sobre cada motor el administrador puede crear **modos** con sus propias reglas
-(ver Manual del administrador). De fábrica hay 3 modos activos y 2 de ejemplo apagados.
+El juego trae **4 motores** de partida (`solo`, `duel`, `group` y `bot`). Sobre cada motor el administrador puede crear **modos** con sus propias reglas
+(ver Manual del administrador). De fábrica hay 4 modos activos y 2 de ejemplo apagados.
 
 | Modo (id) | Motor | Jugadores | Cómo se juega |
 |---|---|---|---|
 | **Contra la máquina** (`solo`) | `solo` | 1 | La máquina elige el secreto. El jugador intenta hasta acertar. Guarda su **récord** (menos intentos) por cantidad de cifras en el dispositivo. |
 | **Dos jugadores** (`duel`) | `duel` | 2 exactos | Cada jugador escribe **su propio** secreto sin que el otro lo vea y luego se turnan para adivinar el del rival. Con **«última oportunidad»** activa, si el primero acierta, el segundo juega un último intento: si también acierta, hay **empate**. |
 | **Grupo por turnos** (`group`) | `group` | 1 a 40 (ajustable) | La máquina elige **un** secreto. Los jugadores intentan por turnos; **gana el primero que acierta**. |
+| **Duelo contra la máquina** (`vsbot`) | `bot` | 1 | La máquina es el segundo jugador: el jugador **anota su número en un papel** y le dice a la máquina las fijas y picas de cada intento; a la vez intenta adivinar el de la máquina. Quien acierta primero deja a la otra una última oportunidad (justicia por ronda): si falla gana el primero, si acierta es empate. Ver el anexo al final. |
 | Modo relámpago (`relampago`, apagado) | `group` | — | Ejemplo: 3 cifras, 10 s por turno. |
 | Modo experto (`experto`, apagado) | `solo` | — | Ejemplo: más cifras, pocos intentos. |
 
@@ -110,7 +120,7 @@ El juego trae **3 motores** de partida. Sobre cada motor el administrador puede 
 * **En línea:** cada persona usa su propio celular. Uno es el **anfitrión** y crea la sala; los demás entran con un
   enlace o código. Opcionalmente el anfitrión activa **pantalla «TV»**: ese dispositivo no juega y solo muestra el número
   oculto («?») y los intentos de todos.
-* El modo **solo** siempre es local (un jugador).
+* Los modos **solo** y **Duelo contra la máquina** siempre son locales (un jugador y un dispositivo).
 
 ### 3.2 Reglas parametrizables (pestaña «Reglas» y por modo)
 
@@ -294,6 +304,7 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 
 * **Automatizadas** (carpeta `tests/`): sala de 3 navegadores conectados por WebRTC real con un servidor PeerJS local (entrar por enlace,
   turnos, historial idéntico, reacciones, fotos, configuración del anfitrión, cierre de sala), y pruebas del administrador.
+* Modo «Duelo contra la máquina» y pruebas de regresión completas (`prueba_duelo_maquina.js`, `prueba_duelo_maquina_gana.js`, más las anteriores) en cada versión.
 * **Pendiente de verificar en el mundo real:** conexión entre celulares reales por redes móviles distintas contra el servidor público de PeerJS.
 
 
@@ -337,6 +348,6 @@ La máquina actúa como un segundo jugador. Reglas:
 2. Se juega por turnos. En su turno el jugador intenta adivinar el número secreto de la máquina (como siempre).
 3. En el turno de la máquina, esta propone un número y el jugador le dice cuántas **fijas** y **picas** tiene comparándolo con su papel (botones − / +, o «¡Lo adivinó!»).
 4. Si la respuesta no cuadra con las anteriores (ningún número posible), el juego avisa «revisa tu papel» y pide corregir.
-5. Final: gana quien acierte primero; si el jugador acierta primero, la máquina tiene una última oportunidad (misma regla `duelLastChance` del duelo) y puede haber empate.
+5. Final: gana quien acierte primero, pero **ambos tienen la misma oportunidad por ronda**: si el jugador acierta primero, un recuadro avisa «la máquina tiene una última oportunidad»; si ella falla gana el jugador (con fiesta), si acierta es **empate**. Se controla con la regla `duelLastChance`; apagada, gana quien acierta primero al instante.
 6. Niveles (admin, campo `botLevel` del modo): **fácil** (35 % de las jugadas son al azar), **normal** (siempre propone un número compatible con lo respondido), **difícil** (elige entre los compatibles el que más información da).
 7. Respeta cifras (3 a 7), dígitos repetidos y cero inicial. Un solo dispositivo; el historial «Los demás» muestra los intentos de la máquina.

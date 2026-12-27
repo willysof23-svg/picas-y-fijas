@@ -128,7 +128,7 @@ El archivo tiene 9 secciones numeradas con cabeceras de bloque (`/* ===== N. …
 * El orden de la configuración es siempre: **fábrica → cambios guardados → validación**.
 
 ### 4.2 Modos y reglas
-* `CFG.modes` es una **lista**. Cada modo tiene un `engine` (`solo`, `duel`, `group`) y puede sobrescribir reglas.
+* `CFG.modes` es una **lista**. Cada modo tiene un `engine` (`solo`, `duel`, `group`, `bot`) y puede sobrescribir reglas.
 * `rulesOf(def)` mezcla las reglas generales con las del modo (`0`/`-1`/`'inherit'` = heredar).
 * `featOn(clave)` indica si una función está activa **para el modo en curso**.
 * `hostInit()` **congela** las reglas en `H.R` al crear la sala: cambiar la configuración no altera partidas en curso.
@@ -261,4 +261,5 @@ Reemplaza `lib/peerjs.min.js` y/o `lib/qrcode.js` con la versión nueva, ejecuta
 - El jugador responde con `botReply(f,p)`: valida con el conjunto de candidatos `H.cand` (`botAll`, hasta 700 000 posibles; `botFits` usa `score`). Si no queda ninguno, `H.bad=true` (público `bd`) y la respuesta se rechaza. Con más de 700 000 posibles se usa muestreo aleatorio.
 - `botAfterHuman` maneja victoria / última oportunidad; `botBest` implementa el nivel difícil.
 - Un dispositivo (`create()` lo trata como solo). Acciones: `botready`, `bfp` (±), `botreply`, `botall`.
-- Prueba: `tests/prueba_duelo_maquina.js`. Al añadir un modo al principio de `DEFAULTS.modes` se desplazan los índices (`modes.N`) que usan las pruebas.
+- Última oportunidad: `botAfterHuman` respeta `duelLastChance` (si el jugador acierta, la máquina propone una vez más: gana el jugador o empate); `vPlay` muestra el recuadro `botLastBig`.
+- Pruebas: `tests/prueba_duelo_maquina.js` y `tests/prueba_duelo_maquina_gana.js`. Al añadir un modo al principio de `DEFAULTS.modes` se desplazan los índices (`modes.N`) que usan las pruebas.

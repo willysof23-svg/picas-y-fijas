@@ -1,6 +1,6 @@
 # Picas y Fijas
 
-Juego de adivinar un número secreto (3 a 7 cifras). Se juega solo contra la máquina, en dos, o en grupo por turnos,
+Juego de adivinar un número secreto (3 a 7 cifras). Se juega solo contra la máquina, **contra la máquina como rival (tú anotas tu número en un papel)**, en dos, o en grupo por turnos,
 en un mismo celular o **cada uno desde su celular con solo un enlace (sin cuentas)**.
 
 **Jugar:** https://willysof23-svg.github.io/picas-y-fijas/
