@@ -30,6 +30,7 @@ node prueba_exportar_imagenes.js     # no necesita el servidor PeerJS
 node prueba_intro.js                 # no necesita el servidor PeerJS
 node prueba_compartir_juego.js       # no necesita el servidor PeerJS
 node prueba_3d.js                    # no necesita el servidor PeerJS
+node prueba_duelo_maquina.js           # no necesita el servidor PeerJS
 ```
 
 Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/picas-y-fijas/ node prueba_sala_en_linea.js`
@@ -49,6 +50,7 @@ Para probar la página ya publicada: `BASE=https://willysof23-svg.github.io/pica
 | `prueba_intro.js` | Intro (2D y 3D con WebGL, con respaldo 2D): no estorba a navegadores automáticos, `?intro=1`, toque inicial, saltar, fin automático, frecuencia, invitación, sin sonido, pestaña y vista previa del administrador |
 | `prueba_compartir_juego.js` | Botón «Compartir este juego»: abre WhatsApp con el enlace del juego sin código de sala; se apaga en Funciones |
 | `prueba_3d.js` | Efecto 3D y dados: activo por defecto, inclinación con el puntero, se apaga con `depth3d`/`tilt`/`dice3d`, dado de 6 caras con texto intacto, juego normal |
+| `prueba_duelo_maquina.js` | Duelo contra la máquina (3 niveles): avisa del papel, no pide teclear el número, la máquina adivina con respuestas honestas y evita dígitos descartados |
 
 ## Qué NO cubren (revisar a mano)
 * Celulares reales ni redes móviles distintas (hace falta una prueba manual con 2 personas).

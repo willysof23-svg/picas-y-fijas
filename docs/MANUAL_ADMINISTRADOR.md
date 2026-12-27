@@ -283,3 +283,7 @@ Reglas al importar: no se duplican líneas de las listas de texto; los identific
 4. Para situaciones nuevas, cuidar el **orden** (lo más específico arriba, lo general al final).
 5. Mantener **las llaves `{ }`** de los textos tal cual.
 6. Antes de una reunión grande, hacer una **partida de prueba en línea con 1 o 2 personas**.
+
+## Modo «Duelo contra la máquina»
+
+En **Modos de juego** ya viene creado (id `vsbot`). Puedes: cambiarle título, ícono y descripción; elegir el **Nivel de la máquina** (fácil / normal / difícil); cambiar cifras y reglas como en cualquier modo; apagarlo o crear más copias (tipo «Máquina como rival»). En **Textos** puedes editar el aviso de «Anota tu número en un papel» (`botSetupLines`, `botPrep`) y el resto de frases `bot…`; en **Jugadores** cambias el avatar de la máquina (`botAvatar`) y en Textos su nombre (`botName`).

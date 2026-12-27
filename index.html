@@ -289,7 +289,7 @@ const DEFAULTS={
     title:'Picas y',                      // título grande, parte normal
     titleAccent:'Fijas',                  // título grande, parte resaltada
     tagline:'Adivina el número secreto 🔢', // frase bajo el título
-    version:'versión 26 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
+    version:'versión 27 · 27 dic 2026'    // línea al pie del inicio (vacía = no se muestra)
   },
   /* Intro de entrada «guerreros ancestrales» (se dibuja y suena por código; ver sección 6b). */
   intro:{
@@ -415,6 +415,32 @@ const DEFAULTS={
       "f_confetti": "inherit"
     },
     {
+      "id": "vsbot",
+      "engine": "bot",
+      "enabled": true,
+      "icon": "⚔️",
+      "title": "Duelo contra la máquina",
+      "desc": "Tú anotas tu número en un papel; la máquina intenta adivinarlo y tú el suyo",
+      "digitsMin": 0,
+      "digitsMax": 0,
+      "digitsDefault": 0,
+      "maxPlayers": 0,
+      "hintsPerPlayer": -1,
+      "maxAttempts": -1,
+      "turnSeconds": -1,
+      "repeatDigits": "inherit",
+      "leadingZero": "inherit",
+      "duelLastChance": "inherit",
+      "turnOrder": "inherit",
+      "f_hints": "inherit",
+      "f_notes": "inherit",
+      "f_reactions": "inherit",
+      "f_countdown": "inherit",
+      "f_stage": "inherit",
+      "f_confetti": "inherit",
+      "botLevel": "normal"
+    },
+    {
       "id": "relampago",
       "engine": "group",
       "enabled": false,
@@ -485,7 +511,8 @@ const DEFAULTS={
     photoSize:160,                        // tamaño (px) al que se reduce la foto
     avatars:['🦊','🐼','🐯','🦁','🐸','🐵','🦄','🐙','🦉','🐧','🐢','🦖','🐳','🦋','🐝','🐰','🐨','🦈','🐲','🤖','👽','👻','🎃','🚀'],
     nameMaxLength:12,                     // largo máximo del nombre
-    defaultName:'Jugador'                 // nombre si alguien no escribe uno
+    defaultName:'Jugador',                // nombre si alguien no escribe uno
+    botAvatar:'🤖'                        // avatar de la máquina en el modo «Duelo contra la máquina»
   },
   /* Interruptores de funciones: true = activa, false = apagada */
   features:{
@@ -1234,6 +1261,19 @@ const DEFAULTS={
     whereOnlineNote:'Cada persona entra con su celular usando un código de sala.',
     onlineUnavailable:'El modo en línea necesita abrir esta página con sesión iniciada en Claude.',
     tvLabel:'📺 Esta pantalla es solo para mirar (TV), no juega',
+    btnBot:'¡A la batalla! ⚔️', botName:'Máquina', botPrep:'📝 Ten a la mano un papel y un lápiz (o las notas de tu celular): vas a anotar ahí tu número secreto.',
+    botSetupTitle:'¡Anota tu número en un papel!', botReady:'✅ Ya lo anoté, ¡empezar!',
+    botSetupLines:[
+      'Piensa un número y escríbelo en un papel, o en las notas de tu celular.',
+      '⚠️ No lo escribas en este juego: la máquina no debe verlo.',
+      'La máquina intentará adivinarlo. Tú le dirás cuántas fijas (F) y picas (P) tiene cada intento comparándolo con tu papel.',
+      'Y tú intentas adivinar el número de la máquina. ¡Gana quien lo logre primero!',
+      'Sé honesto al contar: si te equivocas, la máquina se confunde. 😉'
+    ],
+    botGuessTitle:'🤖 La máquina propone este número', botAsk:'Compáralo con tu papel: ¿cuántas fijas y picas tiene?',
+    botFLabel:'Fijas (F): dígito y lugar correctos', botPLabel:'Picas (P): dígito correcto, lugar distinto', botSend:'Enviar respuesta', botAllF:'🎯 ¡Lo adivinó! (todas fijas)',
+    botBad:'⚠️ Esa respuesta no cuadra con las anteriores: ningún número cumple todo. Revisa tu papel y cuenta de nuevo.', botLast:'¡Última oportunidad de la máquina!',
+    histBot:'🤖 La máquina', revealBot:'El número de la máquina era',
     btnSolo:'¡Empezar!', btnCreate:'Crear sala', btnContinue:'Continuar',
     profName:'Tu nombre', profNamePh:'¿Cómo te llamas?', profAvatar:'Elige tu avatar', profPhoto:'📷 O sube tu propia foto:', toastPhotoFail:'No se pudo subir la foto 😕',
     joinTitle:'Unirme a una sala', joinCodeLabel:'Código de sala', joinBtn:'Entrar',
@@ -1299,7 +1339,7 @@ const TPL={
   'modes':{id:'nuevo',engine:'group',enabled:true,icon:'🎲',title:'Modo nuevo',desc:'Describe el modo',
     digitsMin:0,digitsMax:0,digitsDefault:0,maxPlayers:0,hintsPerPlayer:-1,maxAttempts:-1,turnSeconds:-1,
     repeatDigits:'inherit',leadingZero:'inherit',duelLastChance:'inherit',turnOrder:'inherit',
-    f_hints:'inherit',f_notes:'inherit',f_reactions:'inherit',f_countdown:'inherit',f_stage:'inherit',f_confetti:'inherit'},
+    f_hints:'inherit',f_notes:'inherit',f_reactions:'inherit',f_countdown:'inherit',f_stage:'inherit',f_confetti:'inherit',botLevel:'normal'},
   'situations':{id:'nueva',name:'Situación nueva',enabled:true,base:false,match:'all',chance:1,when:[],
     phrases:['¡Frase nueva!'],badges:['✨'],anim:'auto',sound:'auto',haptic:'auto',confetti:'auto',holdMs:2100},
   'situations.N.when':{field:'f',op:'≥',value:1},
@@ -1322,6 +1362,7 @@ const TRI_KEYS=['repeatDigits','leadingZero','duelLastChance','f_hints','f_notes
    Lo que no esté aquí se muestra con el nombre técnico de la clave. */
 const TAB_LABELS={brand:'🏷️ Marca',intro:'🔥 Intro',theme:'🎨 Tema',rules:'📏 Reglas',modes:'🎮 Modos',online:'🌐 En línea',players:'🧑 Jugadores',features:'🧩 Funciones',reactions:'😂 Reacciones',timing:'⏱️ Tiempos',confetti:'🎊 Confeti',haptics:'📳 Vibración',sounds:'🔊 Sonidos',events:'🎬 Eventos',situations:'💬 Situaciones y frases',notices:'📢 Avisos',texts:'📝 Textos',export:'💾 Exportar/Importar'};
 const LABELS={
+  '*.botLevel':'Nivel de la máquina (solo para el tipo «Máquina como rival»)','players.botAvatar':'Avatar de la máquina (modo «Duelo contra la máquina»)',
   'theme.depth3d':'Efecto 3D (botones y teclas con volumen, tarjetas con grosor)','theme.tilt':'Inclinación 3D al tocar o pasar el puntero (grados, 0 = ninguna)',
   'intro.enabled':'Mostrar el intro al abrir el juego','intro.frequency':'Cada cuánto se muestra','intro.showOnInvite':'También a quien llega con un enlace de invitación',
   'intro.sound':'Con sonido (tambores y trompeta; pide un toque inicial)','intro.haptics':'Vibrar con cada tambor','intro.mode3d':'Intro en 3D real (WebGL; si no se puede, usa el 2D)','intro.speed':'Velocidad (0.5 lento · 1 normal · 2 rápido)',
@@ -1350,7 +1391,7 @@ const LABELS={
   '*.emoji':'Emoji','*.screen':'Dónde se muestra','*.body':'Mensaje (una línea por párrafo)'};
 const HELP={
   intro:'Pantalla de entrada con guerreros ancestrales, tambores y fuego. Se dibuja y suena por código (sin archivos). Pulsa «▶ Ver el intro ahora» para verlo con lo que tienes en pantalla antes de guardar. Con «?intro=1» al final del enlace se fuerza a verse.',
-  modes:'Cada modo usa un motor base (solo, duelo o grupo) y puede cambiar las reglas generales. ➕ crea uno nuevo, ⧉ duplica, ↑↓ ordena, 🗑 borra.',
+  modes:'Cada modo usa un motor base (solo, duelo, grupo o «máquina como rival»: tú anotas tu número en un papel y la máquina intenta adivinarlo) y puede cambiar las reglas generales. ➕ crea uno nuevo, ⧉ duplica, ↑↓ ordena, 🗑 borra.',
   situations:'Se evalúan de arriba hacia abajo: gana la primera cuyas condiciones se cumplan y pase la probabilidad. Con «auto» heredan sonido/animación de la jugada de resultado base.',
   reactions:'Cada reacción puede tener sonido y confeti propios.',
   notices:'Tarjetas de texto para anuncios, reglas de la casa, patrocinadores, etc.',
@@ -1442,6 +1483,7 @@ function sane(c){
   r.defaultDigits=clampInt(r.defaultDigits,r.minDigits,r.maxDigits,4);
   r.maxPlayers=clampInt(r.maxPlayers,1,100,40);r.hintsPerPlayer=clampInt(r.hintsPerPlayer,0,10,1);
   r.maxAttempts=clampInt(r.maxAttempts,0,200,0);r.turnSeconds=clampInt(r.turnSeconds,0,600,0);
+  if(!avOk(String(c.players.botAvatar).trim()))c.players.botAvatar='🤖';
   c.players.nameMaxLength=clampInt(c.players.nameMaxLength,1,30,12);
   c.players.photoSize=clampInt(c.players.photoSize,64,512,160);
   c.players.avatars=c.players.avatars.map(String).filter(a=>a.trim()&&avOk(a.trim()));
@@ -1464,7 +1506,8 @@ function sane(c){
   c.modes=normList(c.modes,'modes');
   if(!c.modes.length)c.modes=clone(DEFAULTS.modes);
   c.modes.forEach(m=>{
-    if(!['solo','duel','group'].includes(m.engine))m.engine='group';
+    if(!['solo','duel','group','bot'].includes(m.engine))m.engine='group';
+    if(!['easy','normal','hard'].includes(m.botLevel))m.botLevel='normal';
     m.digitsMin=clampInt(m.digitsMin,0,10,0);m.digitsMax=clampInt(m.digitsMax,0,10,0);m.digitsDefault=clampInt(m.digitsDefault,0,10,0);
     if(m.digitsMin>0&&m.digitsMax>0&&m.digitsMax<m.digitsMin)m.digitsMax=m.digitsMin;
     m.maxPlayers=clampInt(m.maxPlayers,0,100,0);m.hintsPerPlayer=clampInt(m.hintsPerPlayer,-1,10,-1);m.maxAttempts=clampInt(m.maxAttempts,-1,200,-1);m.turnSeconds=clampInt(m.turnSeconds,-1,600,-1);
@@ -1472,7 +1515,7 @@ function sane(c){
     if(!['inherit','join','random'].includes(m.turnOrder))m.turnOrder='inherit'});
   if(!['join','random'].includes(c.rules.turnOrder))c.rules.turnOrder='join';
   if(!c.modes.some(m=>m.enabled))c.modes[0].enabled=true;
-  if(!c.modes.some(m=>m.enabled&&['solo','duel','group'].includes(m.engine)))c.modes[0].enabled=true;
+  if(!c.modes.some(m=>m.enabled&&['solo','duel','group','bot'].includes(m.engine)))c.modes[0].enabled=true;
   c.situations=normList(c.situations,'situations');
   if(!c.situations.length)c.situations=clone(DEFAULTS.situations);
   c.situations.forEach(s=>{
@@ -1581,8 +1624,8 @@ const validSecret=(g,R)=>validNum(g,R)&&(R.lead||g[0]!=='0');
 function hostInit(){
   const def=modeDef(A.mode),r=rulesOf(def);
   A.H={mode:def.engine,modeId:def.id,players:[],secret:null,secrets:{},turn:0,hist:[],status:'lobby',winner:null,last:false,draw:false,
-    wins:{},hints:[],hused:{},turnEnd:0,skips:0,lastSkip:-1,
-    R:{n:digitsNow(),repeat:r.repeatDigits,lead:r.leadingZero,last:r.duelLastChance,hints:r.hintsPerPlayer,order:r.turnOrder,max:r.maxPlayers,maxAtt:r.maxAttempts,turnSec:r.turnSeconds}}}
+    wins:{},hints:[],hused:{},turnEnd:0,skips:0,lastSkip:-1,pending:null,bad:false,cand:undefined,
+    R:{n:digitsNow(),lv:def.botLevel||'normal',repeat:r.repeatDigits,lead:r.leadingZero,last:r.duelLastChance,hints:r.hintsPerPlayer,order:r.turnOrder,max:r.maxPlayers,maxAtt:r.maxAttempts,turnSec:r.turnSeconds}}}
 /** Agrega o actualiza un jugador. Devuelve false si no cabe. */
 function addPlayer(p){
   const H=A.H,x=H.players.find(q=>q.id===p.id);
@@ -1594,7 +1637,7 @@ function addPlayer(p){
 /** Cantidad de intentos que lleva el jugador número `i` en la partida actual. */
 const attemptsOf=i=>A.H.hist.filter(e=>e.i===i).length;
 /** Reinicia el reloj del turno (si hay límite de tiempo). */
-function resetTimer(){const H=A.H;H.turnEnd=H.R.turnSec>0?Date.now()+H.R.turnSec*1000:0}
+function resetTimer(){const H=A.H;H.turnEnd=H.R.turnSec>0&&!(H.mode==='bot'&&H.turn===1)?Date.now()+H.R.turnSec*1000:0}
 /** Pasa el turno al siguiente jugador con intentos disponibles; si nadie queda, termina sin ganador. */
 function advance(){
   const H=A.H,P=H.players,m=H.R.maxAtt;
@@ -1608,7 +1651,10 @@ function startGame(){
   if(H.mode==='duel'&&H.players.length!==2)return;if(H.players.length<1)return;
   if(H.mode==='group'&&H.R.order==='random')for(let i=H.players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[H.players[i],H.players[j]]=[H.players[j],H.players[i]]}
   H.hist=[];H.turn=0;H.last=false;H.draw=false;H.winner=null;H.secrets={};H.hints=[];H.hused={};
-  if(H.mode==='duel'){H.status='setup';H.secret=null}
+  if(H.mode==='bot'){   // la máquina entra como segundo jugador; el humano anota su número en un papel (paso «setup»)
+    if(!H.players.some(p=>p.id==='bot'))H.players.push({id:'bot',n:tx('botName'),a:CFG.players.botAvatar});
+    H.pending=null;H.bad=false;H.cand=undefined;H.last=false;H.secret=newSecret(H.R);H.status='setup'}
+  else if(H.mode==='duel'){H.status='setup';H.secret=null}
   else{H.secret=newSecret(H.R);H.status='play';resetTimer()}}
 /** Guarda el secreto de un jugador (duelo). Cuando ambos lo tienen, empieza el juego. */
 function setSecret(pid,s){
@@ -1625,6 +1671,7 @@ function doGuess(pid,g){
   const cur=H.players[H.turn];if(!cur||cur.id!==pid)return;
   const sec=H.mode==='duel'?H.secrets[H.players[1-H.turn].id]:H.secret;
   const[f,p]=score(sec,g);H.hist.push({i:H.turn,g,f,p});
+  if(H.mode==='bot'){botAfterHuman(f);finishWinCount();return}
   if(H.mode==='duel'){
     if(f===R.n){
       if(H.turn===0&&R.last){H.last=true;H.turn=1;resetTimer()}
@@ -1640,7 +1687,7 @@ function skipTurn(){
   const H=A.H;if(H.status!=='play')return;
   H.skips++;H.lastSkip=H.turn;
   if(H.mode==='duel'&&H.turn===1&&H.last){H.status='done';H.winner=0;finishWinCount()}
-  else advance()}
+  else{advance();if(H.mode==='bot'&&H.status==='play'&&H.turn===1)botPropose()}}
 /** Una pista: revela un dígito que NO está en el número que debe adivinar `pid`. */
 function doHint(pid){
   const H=A.H;if(H.status!=='play'||(H.hused[pid]||0)>=H.R.hints)return;
@@ -1649,12 +1696,60 @@ function doHint(pid){
   const given=H.hints.filter(h=>H.mode==='duel'?h.i===i:true).map(h=>h.d);
   const c=[...'0123456789'].filter(d=>!sec.includes(d)&&!given.includes(d));if(!c.length)return;
   H.hused[pid]=(H.hused[pid]||0)+1;H.hints.push({i,d:pick(c)})}
+/* ----- «Duelo contra la máquina» (motor 'bot') -----
+   Tú anotas tu número en un papel (el juego NUNCA lo conoce). La máquina propone números y tú le dices cuántas
+   fijas y picas tiene cada uno; el juego descarta los números que no cuadran con tus respuestas. */
+/** Todos los números válidos según las reglas R, o null si son demasiados (más de 700 000). */
+function botAll(R){
+  let total=1;for(let i=0;i<R.n;i++)total*=R.repeat?10:10-i;
+  if(total>700000)return null;
+  const out=[],rec=(str,used)=>{
+    if(str.length===R.n){out.push(str);return}
+    for(let d=0;d<10;d++){if(!R.repeat&&(used>>d&1))continue;if(!str.length&&!d&&!R.lead)continue;rec(str+d,used|1<<d)}};
+  rec('',0);return out}
+/** ¿El número c da exactamente f fijas y p picas contra el intento g? */
+const botFits=(c,g,f,p)=>{const r=score(c,g);return r[0]===f&&r[1]===p};
+/** Entre varios candidatos, el intento que más separa a los demás (más resultados distintos posibles). */
+function botBest(cand){
+  const pick_=(arr,k)=>arr.length<=k?arr:Array.from({length:k},()=>arr[Math.floor(Math.random()*arr.length)]);
+  const guesses=pick_(cand,25),targets=pick_(cand,250);let best=null,bs=-1;
+  for(const g of guesses){const seen=new Set();for(const t of targets){const r=score(t,g);seen.add(r[0]*16+r[1])}if(seen.size>bs){bs=seen.size;best=g}}
+  return best}
+/** La máquina elige su siguiente número según su nivel y lo deja «pendiente» hasta que el jugador responda fijas y picas. */
+function botPropose(){
+  const H=A.H,R=H.R,mine=H.hist.filter(e=>e.i===1);
+  if(H.cand===undefined)H.cand=botAll(R);
+  let g=null;
+  if(R.lv==='easy'&&Math.random()<.35)g=newSecret(R);
+  else if(H.cand&&H.cand.length)g=R.lv==='hard'&&H.cand.length>2?botBest(H.cand):H.cand[Math.floor(Math.random()*H.cand.length)];
+  else if(!H.cand){for(let k=0;k<40000&&!g;k++){const c=newSecret(R);if(mine.every(e=>botFits(c,e.g,e.f,e.p)))g=c}}
+  H.pending=g||newSecret(R);H.turnEnd=0}
+/** El jugador terminó de anotar su número: empieza la partida (turno del jugador). */
+function botReady(){const H=A.H;if(!H||H.mode!=='bot'||H.status!=='setup')return;H.status='play';H.turn=0;resetTimer()}
+/** Después del intento del jugador: gana, da la última oportunidad a la máquina o pasa el turno a la máquina. */
+function botAfterHuman(f){
+  const H=A.H,R=H.R;
+  if(f===R.n){if(R.last){H.last=true;H.turn=1;botPropose()}else{H.status='done';H.winner=0}}
+  else{advance();if(H.status==='play'&&H.turn===1)botPropose()}}
+/** El jugador responde cuántas fijas y picas tiene el número de la máquina. Si la respuesta no cuadra con las
+ *  anteriores (ningún número posible), se rechaza y se marca `bad` para pedir que la revise. */
+function botReply(f,p){
+  const H=A.H,R=H.R;if(!H||H.mode!=='bot'||H.status!=='play'||H.turn!==1||!H.pending)return;
+  f=Math.floor(+f);p=Math.floor(+p);if(f===R.n)p=0;
+  if(!(f>=0&&p>=0&&f+p<=R.n))return;
+  const g=H.pending;
+  if(f!==R.n&&H.cand){const left=H.cand.filter(c=>botFits(c,g,f,p));if(!left.length){H.bad=true;return}H.cand=left}
+  H.bad=false;H.pending=null;H.hist.push({i:1,g,f,p});
+  if(f===R.n){H.status='done';if(H.last)H.draw=true;else H.winner=1}
+  else if(H.last){H.status='done';H.winner=0}
+  else{advance();if(H.status==='play'&&H.turn===1)botPropose()}
+  finishWinCount()}
 /** Estado PÚBLICO que se envía a todos (nunca incluye secretos hasta que termina la partida). */
 function pub(){
   const H=A.H,R=H.R,ac=H.players.map((_,i)=>attemptsOf(i));
   const tl=H.status==='play'&&H.turnEnd?Math.max(0,Math.ceil((H.turnEnd-Date.now())/1000)):0;
   return{m:H.mode,mi:H.modeId,od:R.order==='random'?1:0,n:R.n,rp:R.repeat,lz:R.lead,hl:R.hints,ma:R.maxAtt,ts:R.turnSec,tl,sk:H.skips,si:H.lastSkip,
-    st:H.status,pl:H.players.map(p=>({id:p.id,n:p.n,a:p.a})),t:H.turn,
+    st:H.status,pl:H.players.map(p=>({id:p.id,n:p.n,a:p.a})),t:H.turn,pg:H.mode==='bot'&&H.pending?H.pending:'',bd:H.bad?1:0,la:H.last?1:0,
     h:H.hist.slice(-100).map(e=>`${e.i}:${e.g}:${e.f}:${e.p}`),hc:H.hist.length,w:H.winner,dr:H.draw,
     ss:H.players.map(p=>!!H.secrets[p.id]),ac,wn:H.players.map(p=>H.wins[p.id]||0),
     hn:H.hints.map(h=>h.i+':'+h.d),hu:H.players.map(p=>H.hused[p.id]||0),
@@ -1663,7 +1758,7 @@ function pub(){
 function parse(d){
   if(d.st==='closed')return{st:'closed'};
   const s={m:String(d.m),mi:String(d.mi||d.m).slice(0,30),od:d.od?1:0,n:+d.n,rp:!!d.rp,lz:d.lz!==false,hl:+d.hl||0,ma:+d.ma||0,ts:+d.ts||0,tl:+d.tl||0,rx:Date.now(),sk:+d.sk||0,si:+d.si,
-    st:String(d.st),t:+d.t||0,hc:+d.hc||0,w:d.w==null?null:+d.w,dr:!!d.dr,
+    st:String(d.st),t:+d.t||0,pg:String(d.pg||'').replace(/\D/g,'').slice(0,10),bd:d.bd?1:0,la:d.la?1:0,hc:+d.hc||0,w:d.w==null?null:+d.w,dr:!!d.dr,
     pl:(d.pl||[]).slice(0,100).map(p=>({id:String(p.id).slice(0,12),n:clean(p.n),a:avOk(p.a)?p.a:'🙂'})),
     ss:(d.ss||[]).map(Boolean),ac:(d.ac||[]).map(Number),wn:(d.wn||[]).map(Number),hu:(d.hu||[]).map(Number),rv:d.rv,
     hn:(d.hn||[]).slice(0,100).map(x=>{const[i,dd]=String(x).split(':');return{i:+i,d:String(dd).slice(0,1)}}),h:[]};
@@ -1844,7 +1939,7 @@ function cmp(a,op,b){
   return false}
 /** Datos de la jugada `e` disponibles para las condiciones de las situaciones (ver COND_FIELDS). */
 function condVals(e){
-  const n=S.n,prev=S.h.slice(0,-1),mine=prev.filter(x=>x.i===e.i),sc=x=>x.f*10+x.p,pool=S.m==='duel'?mine:prev;
+  const n=S.n,prev=S.h.slice(0,-1),mine=prev.filter(x=>x.i===e.i),sc=x=>x.f*10+x.p,pool=S.m==='duel'||S.m==='bot'?mine:prev;
   let streak=0;for(let k=mine.length-1;k>=0&&mine[k].f===0;k--)streak++;
   return{f:e.f,p:e.p,total:e.f+e.p,n,missing:n-e.f,totalMissing:n-e.f-e.p,attempt:mine.length+1,gameAttempt:S.hc,noFStreak:streak,
     improved:mine.length&&e.f>Math.max(...mine.map(x=>x.f))?1:0,
@@ -2227,7 +2322,7 @@ function vHome(){
   return h}
 /** Pantalla de configuración de la partida (cifras, dónde, perfil). */
 function vMode(){
-  const def=modeDef(A.mode),solo=def.engine==='solo',online=A.where==='online',R=rulesOf(def),n=digitsNow();
+  const def=modeDef(A.mode),bot=def.engine==='bot',solo=def.engine==='solo'||bot,online=A.where==='online'&&!bot,R=rulesOf(def),n=digitsNow();
   return `<div class="top"><button class="ghost" data-act="home">${esc(tx('back'))}</button><b>${esc(def.title)}</b></div>
 <div class="card"><label style="text-align:center">${esc(tx('digitsLabel'))}</label>
 <div class="stepper"><button data-act="nm" ${n<=R.minDigits?'disabled':''}>−</button><b>${n}</b><button data-act="np" ${n>=R.maxDigits?'disabled':''}>+</button></div></div>
@@ -2237,8 +2332,8 @@ ${solo?'':`<div class="card"><label style="margin-top:0">${esc(tx('whereLabel'))
 <p class="note">${esc(online?tx('whereOnlineNote'):tx('whereLocalNote'))}</p>
 ${onlineOk()?'':`<p class="warn">${esc(tx('onlineUnavailable'))}</p>`}
 ${online&&CFG.online.tvOption?`<label class="chk"><input type="checkbox" id="tv" ${A.tv?'checked':''}> ${esc(tx('tvLabel'))}</label>`:''}</div>`}
-${(solo||(online&&!A.tv))?`<div class="card">${vProfile()}</div>`:''}
-<button class="big pri" data-act="go" style="justify-content:center">${esc(solo?tx('btnSolo'):online?tx('btnCreate'):tx('btnContinue'))}</button>`}
+${bot?`<div class="card"><p class="note" style="margin:0;font-size:15px">${esc(tx('botPrep'))}</p></div>`:''}${(solo||(online&&!A.tv))?`<div class="card">${vProfile()}</div>`:''}
+<button class="big pri" data-act="go" style="justify-content:center">${esc(bot?tx('btnBot'):solo?tx('btnSolo'):online?tx('btnCreate'):tx('btnContinue'))}</button>`}
 /** Pantalla «Unirme con código». */
 function vJoin(){return `<div class="top"><button class="ghost" data-act="home">${esc(tx('back'))}</button><b>${esc(tx('joinTitle'))}</b></div>
 <div class="card"><label style="margin-top:0">${esc(tx('joinCodeLabel'))}</label><input type="text" id="jcode" maxlength="${CFG.online.codeLength}" autocapitalize="characters" autocomplete="off" placeholder="${'ABCDEFGH'.slice(0,CFG.online.codeLength)}" value="${esc(A.joinCode)}" style="text-transform:uppercase;font-size:28px;letter-spacing:8px;text-align:center"></div>
@@ -2284,9 +2379,26 @@ function padHtml(masked){
 <button class="bk" data-act="back">⌫</button><button data-act="key" data-v="0" ${dis('0')?'disabled':''}>0</button><button class="ok" data-act="ok" ${e.length===n?'':'disabled'}>✔</button></div>`}
 /** Frase que explica cuántas cifras tiene el número y si se pueden repetir. */
 const digitsNote=()=>esc(tx(S.rp?'setupDigitsRep':'setupDigits',{n:S.n}));
+/** Modo «Duelo contra la máquina»: pide anotar el número en un papel (el juego nunca lo guarda). */
+function vBotSetup(){
+  return `<div class="card win"><span class="a">📝</span><h2>${esc(tx('botSetupTitle'))}</h2>
+<p class="note" style="font-size:16px">${digitsNote()}</p>${CFG.texts.botSetupLines.map(l=>`<p>${esc(l)}</p>`).join('')}
+<button class="big pri" data-act="botready" style="justify-content:center">${esc(tx('botReady'))}</button></div>`}
+/** Modo «Duelo contra la máquina»: el número que propone la máquina y los contadores de fijas y picas que responde el jugador. */
+function vBotAsk(){
+  const n=S.n,key=S.hc+':'+S.pg;if(A.rk!==key){A.rk=key;A.rf=0;A.rp=0}
+  const ctl=(w,lbl,val,max)=>`<div style="margin:10px 0"><p class="note" style="text-align:center;margin:0">${esc(lbl)}</p><div class="stepper"><button data-act="bfp" data-w="${w}" data-v="-1" ${val<=0?'disabled':''}>−</button><b>${val}</b><button data-act="bfp" data-w="${w}" data-v="1" ${val>=max?'disabled':''}>+</button></div></div>`;
+  return `<div class="card"><div class="turn">${esc(tx('botGuessTitle'))}</div><div class="slots">${[...S.pg].map(c=>`<i>${esc(c)}</i>`).join('')}</div>
+<p class="note" style="text-align:center">${esc(tx('botAsk'))}</p>${S.la?`<p class="warn" style="text-align:center">${esc(tx('botLast'))}</p>`:''}${S.bd?`<p class="warn" style="text-align:center">${esc(tx('botBad'))}</p>`:''}
+${ctl('f',tx('botFLabel'),A.rf,n-A.rp)}${ctl('p',tx('botPLabel'),A.rp,n-A.rf)}
+<button class="big pri" data-act="botreply" style="justify-content:center">${esc(tx('botSend'))}</button>
+<button class="ghost hintb" data-act="botall">${esc(tx('botAllF'))}</button></div>`}
+/** Responde a la máquina con los contadores actuales y repinta. */
+function botSend(){botReply(A.rf,A.rp);if(!A.H.bad){A.rf=0;A.rp=0}sync()}
 /** Duelo: elegir el número secreto de cada jugador. */
 function vSetup(){
   let h=head();const online=A.where==='online';
+  if(S.m==='bot')return h+vBotSetup();
   if(!online){
     const p=S.pl[A.sidx];if(!p)return h;
     if(!A.ready)return h+`<div class="card win"><span class="a">${av(p.a)}</span><h2>${esc(tx('setupPass',{name:p.n}))}</h2><p class="note">${esc(tx('setupPassNote'))}</p><button class="big pri" data-act="ready" style="justify-content:center">${esc(tx('setupReady',{name:p.n}))}</button></div>`;
@@ -2298,10 +2410,11 @@ function vSetup(){
   A.padMode='secret';
   return h+`<div class="card"><div class="turn">${esc(tx('setupPickMine'))}</div><p class="note" style="text-align:center">${digitsNote()}. ${esc(tx('setupRival'))}</p>${padHtml(true)}</div>`}
 /** ¿Puede este dispositivo enviar un intento ahora? */
-function canGuess(){if(S.st!=='play')return false;if(A.where==='local')return true;if(A.role==='host'&&A.tv)return false;return !!S.pl[S.t]&&S.pl[S.t].id===me.id}
+function canGuess(){if(S.st!=='play')return false;if(S.m==='bot'&&S.t!==0)return false;if(A.where==='local')return true;if(A.role==='host'&&A.tv)return false;return !!S.pl[S.t]&&S.pl[S.t].id===me.id}
 /** Jugador «dueño» de este dispositivo para el historial: en línea, yo; en local, quien tiene el turno;
  *  -1 si nadie (el anfitrión con pantalla TV solo mira). */
 function histOwner(){
+  if(S.m==='bot')return 0;   // el humano es siempre el jugador 0
   if(A.where==='local')return Math.min(Math.max(S.t,0),S.pl.length-1);
   if(A.role==='host'&&A.tv)return -1;
   return S.pl.findIndex(p=>p.id===me.id)}
@@ -2326,7 +2439,7 @@ function board(){
   else if(ow<0)body=S.pl.map((_,i)=>group(i)).join('');
   else{
     const view=A.hv==='others'?'others':'mine',mineLbl=A.where==='local'?tx('histMineOf',{name:S.pl[ow].n}):tx('histMine');
-    body=`<div class="seg" style="margin:0 0 8px"><button data-act="hv" data-v="mine" class="${view==='mine'?'on':''}">${esc(mineLbl)}</button><button data-act="hv" data-v="others" class="${view==='others'?'on':''}">${esc(tx('histOthers'))}</button></div>`+
+    body=`<div class="seg" style="margin:0 0 8px"><button data-act="hv" data-v="mine" class="${view==='mine'?'on':''}">${esc(mineLbl)}</button><button data-act="hv" data-v="others" class="${view==='others'?'on':''}">${esc(tx(S.m==='bot'?'histBot':'histOthers'))}</button></div>`+
       (view==='mine'?(rowsOf(ow)||`<p class="note" style="text-align:center">${esc(tx('histNone'))}</p>`):S.pl.map((_,i)=>i===ow?'':group(i)).join(''))}
   return `${legend}<div class="hist">${body}</div>`}
 /** Casillas del número (oculto «?» o revelado). */
@@ -2349,6 +2462,7 @@ function vPlay(){
 <div class="turn ${mineOnline?'mine':''}"><span class="a">${av(cur.a)}</span> ${esc(mineOnline?tx('yourTurn'):tx('turnOf',{name:cur.n}))}</div>
 ${S.ts>0?`<div class="tmr ${timeLeft()<=5?'low':''}" id="tm">${esc(tx('timer',{s:timeLeft()}))}</div>`:''}${chips()}</div>`;
   const gi=A.where==='local'?S.t:S.pl.findIndex(p=>p.id===me.id),leftHints=S.hl-(S.hu[gi]||0);
+  if(S.m==='bot'&&S.t===1&&S.st==='play')left+=vBotAsk();
   if(can){A.padMode='guess';left+=`<div class="card">${padHtml(false)}${featOn('hints')&&leftHints>0?`<button class="ghost hintb" data-act="hint">${esc(tx('hintBtn',{left:leftHints}))}</button>`:''}</div>`}
   if(featOn('hints'))left+=vHints();
   if(featOn('notes')&&!(A.role==='host'&&A.tv))left+=`<div class="card" style="padding:10px 14px">${vNotes()}</div>`;
@@ -2368,7 +2482,7 @@ function vDone(){
     t=`<span class="a">${av(w.a)}</span><h2>${esc(tx(S.m==='solo'?'doneWinSolo':'doneWin',{name:w.n}))}</h2><p>${esc(tx(S.m==='duel'?'doneGuessedDuel':'doneGuessed',{tries}))}</p>`}
   else t=`<span class="a">🫥</span><h2>${esc(tx('doneNobody'))}</h2><p>${esc(tx('doneNobodyNote'))}</p>`;
   if(S.m==='duel'&&Array.isArray(S.rv))rv=S.pl.map((p,i)=>`<p class="note" style="text-align:center;margin:8px 0 0">${esc(tx('revealMine',{avatar:avTxt(p.a),name:p.n}))}</p>${secretBoxes(String(S.rv[i]))}`).join('');
-  else if(typeof S.rv==='string')rv=`<p class="note" style="text-align:center;margin:8px 0 0">${esc(tx('revealSecret'))}</p>${secretBoxes(S.rv)}`;
+  else if(typeof S.rv==='string')rv=`<p class="note" style="text-align:center;margin:8px 0 0">${esc(tx(S.m==='bot'?'revealBot':'revealSecret'))}</p>${secretBoxes(S.rv)}`;
   const host=A.role==='host';
   return head()+noticesHtml('done')+`<div class="cols"><div><div class="card win">${t}${rv}${recHtml()}</div>
 ${host?`<button class="big pri" data-act="again" style="justify-content:center">${esc(tx('doneAgain'))}</button>`:`<p class="note" style="text-align:center">${esc(tx('doneWaitHost'))}</p>`}
@@ -2412,7 +2526,8 @@ setInterval(()=>{const el=$('#tm');if(el&&S&&S.st==='play'){const s=timeLeft();e
 const WAVES=['sine','square','sawtooth','triangle'];
 /** Opciones fijas de los campos tipo lista desplegable (por nombre de campo). */
 const STATIC_OPTS={
-  engine:[['solo','Solo (1 jugador contra la máquina)'],['duel','Duelo (2 jugadores, cada uno con su secreto)'],['group','Grupo (número de la máquina, por turnos)']],
+  botLevel:[['easy','Fácil (a veces se equivoca a propósito)'],['normal','Normal (siempre propone números que cuadran)'],['hard','Difícil (elige las jugadas que más información dan)']],
+  engine:[['bot','Máquina como rival (tú anotas tu número en un papel)'],['solo','Solo (1 jugador contra la máquina)'],['duel','Duelo (2 jugadores, cada uno con su secreto)'],['group','Grupo (número de la máquina, por turnos)']],
   frequency:[['session','Una vez por visita (al abrir el juego)'],['always','Siempre que se abra o recargue'],['device','Solo la primera vez en este dispositivo']],
   anim:ANIMS,field:COND_FIELDS,op:COND_OPS,match:[['all','Todas las condiciones'],['any','Alguna condición']],
   screen:[['home','Inicio'],['lobby','Sala de espera'],['play','Durante el juego'],['done','Fin de partida']],type:WAVES.map(w=>[w,w])};
@@ -2623,7 +2738,7 @@ function myProfile(){
   ls.set('pf_name',n);ls.set('pf_av',A.prof.av);return{id:me.id,n,a:A.prof.av}}
 /** Crea la partida (local o sala en línea). */
 async function create(){
-  const solo=modeDef(A.mode).engine==='solo',online=A.where==='online'&&!solo&&onlineOk();let prof=null;
+  const solo=['solo','bot'].includes(modeDef(A.mode).engine),online=A.where==='online'&&!solo&&onlineOk();let prof=null;   // «bot» se comporta como solo: un dispositivo y un perfil
   if(solo||(online&&!A.tv)){prof=myProfile();if(!prof)return}
   if(online){
     toast(tx('toastCreating'));
@@ -2674,6 +2789,10 @@ function act(a,d){
     case 'key':if(A.entry.length<S.n&&(S.rp||!A.entry.includes(v))&&!(A.padMode==='secret'&&!S.lz&&A.entry===''&&v==='0')){A.entry+=v;fire('tap');render()}break;
     case 'back':A.entry=A.entry.slice(0,-1);render();break;
     case 'ok':{const g=A.entry;if(g.length!==S.n)return;A.entry='';if(A.padMode==='secret')submitSecret(g);else submitGuess(g);break}
+    case 'botready':botReady();A.entry='';sync();break;
+    case 'bfp':{const k=+v,n=S.n;if(k===1||k===-1){if(d.w==='f')A.rf=Math.max(0,Math.min(n-A.rp,A.rf+k));else A.rp=Math.max(0,Math.min(n-A.rf,A.rp+k));fire('tap');render()}break}
+    case 'botreply':botSend();break;
+    case 'botall':A.rf=S.n;A.rp=0;botSend();break;
     case 'again':startGame();A.sidx=0;A.ready=false;A.entry='';sync();break;
     case 'note':A.notes[v]=((A.notes[v]||0)+1)%3;fire('tap');render();break;
     case 'react':sendReact(v);break;

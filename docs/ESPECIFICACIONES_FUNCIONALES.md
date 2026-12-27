@@ -1,6 +1,6 @@
 # Picas y Fijas — Manual de especificaciones funcionales
 
-> Versión del documento: corresponde a la **versión 26 del juego** (27 dic 2026).
+> Versión del documento: corresponde a la **versión 27 del juego** (27 dic 2026).
 > Documentos hermanos: [Manual del administrador](MANUAL_ADMINISTRADOR.md) · [Guía del desarrollador](GUIA_DESARROLLADOR.md)
 
 ---
@@ -328,3 +328,15 @@ sonido, vibración y confeti, además del tiempo que permanece la escena.
 * **Código:** función `intro3d()` en la sección 6b de `src/game.html`; `introPlay()` la usa si `intro.mode3d` está activo y hay WebGL.
 * **Respaldo:** si no hay WebGL, si falla a mitad de camino o `mode3d` está apagado, se usa el intro 2D anterior. Si el equipo va lento (más de 45 ms por fotograma al inicio) baja la resolución una vez.
 * **Misma línea de tiempo y sonido** que el 2D (tambores, trompeta, golpe final).
+
+## Anexo — Modo «Duelo contra la máquina» (versión 27)
+
+La máquina actúa como un segundo jugador. Reglas:
+
+1. Antes de empezar, el juego **le pide al jugador que anote su número secreto en un papel** (o en las notas de su celular). El juego **nunca pide ni guarda** ese número: la máquina no puede verlo.
+2. Se juega por turnos. En su turno el jugador intenta adivinar el número secreto de la máquina (como siempre).
+3. En el turno de la máquina, esta propone un número y el jugador le dice cuántas **fijas** y **picas** tiene comparándolo con su papel (botones − / +, o «¡Lo adivinó!»).
+4. Si la respuesta no cuadra con las anteriores (ningún número posible), el juego avisa «revisa tu papel» y pide corregir.
+5. Final: gana quien acierte primero; si el jugador acierta primero, la máquina tiene una última oportunidad (misma regla `duelLastChance` del duelo) y puede haber empate.
+6. Niveles (admin, campo `botLevel` del modo): **fácil** (35 % de las jugadas son al azar), **normal** (siempre propone un número compatible con lo respondido), **difícil** (elige entre los compatibles el que más información da).
+7. Respeta cifras (3 a 7), dígitos repetidos y cero inicial. Un solo dispositivo; el historial «Los demás» muestra los intentos de la máquina.

@@ -253,3 +253,12 @@ Reemplaza `lib/peerjs.min.js` y/o `lib/qrcode.js` con la versión nueva, ejecuta
 * **PeerJS** — MIT. https://peerjs.com
 * **three.js** (r149) — MIT. https://threejs.org (licencia en `lib/three.LICENSE.txt`)
 * **qrcode-generator** (Kazuhiko Arase) — MIT. https://github.com/kazuhikoarase/qrcode-generator
+
+## Receta — Motor `bot` (Duelo contra la máquina, v27)
+
+- Nuevo `engine:'bot'` en `DEFAULTS.modes` (campo extra `botLevel`). `hostInit/startGame` añaden al jugador `id:'bot'` (índice 1); el humano es siempre el índice 0 (`histOwner()` devuelve 0).
+- Estados: `setup` (pantalla `vBotSetup`, sin teclado: el número vive solo en el papel del jugador) → `play`. En el turno 1 el host llama a `botPropose()` y deja el intento en `H.pending` (público como `pg`).
+- El jugador responde con `botReply(f,p)`: valida con el conjunto de candidatos `H.cand` (`botAll`, hasta 700 000 posibles; `botFits` usa `score`). Si no queda ninguno, `H.bad=true` (público `bd`) y la respuesta se rechaza. Con más de 700 000 posibles se usa muestreo aleatorio.
+- `botAfterHuman` maneja victoria / última oportunidad; `botBest` implementa el nivel difícil.
+- Un dispositivo (`create()` lo trata como solo). Acciones: `botready`, `bfp` (±), `botreply`, `botall`.
+- Prueba: `tests/prueba_duelo_maquina.js`. Al añadir un modo al principio de `DEFAULTS.modes` se desplazan los índices (`modes.N`) que usan las pruebas.
